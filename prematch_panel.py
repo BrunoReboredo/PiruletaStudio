@@ -1,4 +1,4 @@
-"""Source setup for the automatic, single opening statistics scene."""
+"""Source setup and visibility controls for prematch statistics."""
 import copy
 import json
 from pathlib import Path
@@ -24,6 +24,8 @@ class PrematchPanel:
         ttk.Button(buttons, text='Guardar configuración…', command=self.save).pack(side='left', padx=8)
         ttk.Button(buttons, text='Cargar configuración…', command=self.load).pack(side='left')
         ttk.Button(buttons, text='Vista previa', command=self.preview).pack(side='left', padx=8)
+        self.toggle_button = ttk.Button(parent, text='Mostrar prepartido', command=self.toggle)
+        self.toggle_button.pack(anchor='w', pady=(0, 12))
         self.database_sync = build_database(self, parent)
         self.sync()
         if self.path.is_file():
@@ -31,6 +33,20 @@ class PrematchPanel:
                 self.restore(json.loads(self.path.read_text(encoding='utf-8')))
             except (OSError, ValueError, TypeError) as exc:
                 owner.note.set('No se pudo cargar la conexión de prepartido: '+str(exc))
+
+    def refresh(self):
+        visible = self.store.prematch is not None and (self.store.phase == 'prematch' or self.store.manual_prematch)
+        self.toggle_button.configure(text='Ocultar prepartido' if visible else 'Mostrar prepartido')
+
+    def toggle(self):
+        visible = self.store.prematch is not None and (self.store.phase == 'prematch' or self.store.manual_prematch)
+        if not visible and not self.apply():
+            return
+        try:
+            self.store.set_prematch_visibility(not visible)
+            self.refresh()
+        except ValueError as exc:
+            self.owner.error(exc)
 
     def sync(self, reconnect=False):
         self.database_sync(self.store.config)
@@ -69,8 +85,7 @@ class PrematchPanel:
         except ValueError as exc:
             self.owner.error(exc)
             return
-        import webbrowser
-        webbrowser.open(self.owner.url+'/postmatch?preview=1&prematch=1')
+        self.owner.marker.open_browser(self.owner.url+'/postmatch?preview=1&prematch=1')
 
     def save(self):
         if not self.apply():

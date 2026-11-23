@@ -98,3 +98,73 @@ class PrematchIntegrationTests(unittest.TestCase):
         self.assertEqual(self.store.snapshot()['player_actions'], [])
         self.store.ingest(dict(Event='StatfeedEvent', Data=dict(EventName='Assist', MainTarget=player)))
         self.assertEqual(self.store.snapshot()['player_actions'], [])
+
+    def test_manual_prematch_can_show_and_hide_during_game(self):
+        self.store.start()
+        self.store.transition('game')
+        self.store.set_prematch_visibility(True)
+        self.assertEqual(self.store.snapshot()['studio']['phase'], 'prematch')
+        self.assertIsNone(self.store.snapshot()['studio']['remaining'])
+        self.now = 900
+        self.store.tick()
+        self.assertEqual(self.store.snapshot()['studio']['phase'], 'prematch')
+        self.store.set_prematch_visibility(False)
+        self.assertEqual(self.store.snapshot()['studio']['phase'], 'game')
+        self.assertTrue(self.store.prematch_consumed)
+        self.store.set_prematch_visibility(True)
+        self.store.start('field')
+        self.assertEqual(self.store.snapshot()['studio']['phase'], 'field')
+        self.assertFalse(self.store.manual_prematch)
+
+    def test_manual_hide_prevents_automatic_reshow(self):
+        self.store.begin_prematch()
+        self.store.set_prematch_visibility(False)
+        self.store.try_prematch()
+        self.store.begin_prematch()
+        self.assertEqual(self.store.phase, 'complete')
+        self.assertIsNone(self.store.snapshot()['prematch'])
+        self.store.set_prematch_visibility(True)
+        self.assertEqual(self.store.snapshot()['studio']['phase'], 'prematch')
+
+    def test_manual_prematch_does_not_erase_pending_final_victory(self):
+        self.store.start()
+        self.store.transition('game')
+        self.store.config['bestof'] = 1
+        self.store.playlist_id = 6
+        self.store.set_prematch_visibility(True)
+        self.store.ingest(dict(Event='MatchEnded', Data=dict(WinnerTeamNum=0, MatchGuid='final')))
+        self.assertEqual(self.store.pending_victory, 'victory0')
+        self.assertEqual(self.store.snapshot()['studio']['phase'], 'prematch')
+        self.store.set_prematch_visibility(False)
+        self.assertEqual(self.store.pending_victory, 'victory0')
+        self.assertEqual(self.store.phase, 'game')
+
+    def test_distinct_actions_coexist_and_demolition_records_victim(self):
+        self.store.start()
+        self.store.transition('game')
+        self.store.playlist_id = 6
+        attacker = dict(Name='Attacker', TeamNum=0, Shortcut=1)
+        victim = dict(Name='Victim', TeamNum=1, Shortcut=4)
+        def feed(name, main=attacker, other=None):
+            self.store.ingest(dict(Event='StatfeedEvent', Data=dict(EventName=name, MainTarget=main, SecondaryTarget=other)))
+        feed('ShotOnGoal')
+        feed('ShotOnGoal')
+        feed('Goal')
+        actions = self.store.snapshot()['player_actions']
+        self.assertEqual({a['kind'] for a in actions}, {'shot', 'goal'})
+        self.assertEqual(len(actions), 2)
+        feed('Demolition', other=victim)
+        actions = self.store.snapshot()['player_actions']
+        notice = next(a for a in actions if a['kind'] == 'demo-victim')
+        self.assertEqual(notice['Name'], 'Victim')
+        self.assertEqual(notice['attacker']['Name'], 'Attacker')
+        self.assertEqual(next(a for a in actions if a['kind'] == 'demo')['Name'], 'Attacker')
+
+    def test_browser_failure_copies_preview_url(self):
+        from unittest.mock import Mock, patch
+        from vendor.overlay.app import App
+        panel = App.__new__(App)
+        panel.root = Mock()
+        with patch('vendor.overlay.app.os.startfile', side_effect=OSError, create=True), patch('vendor.overlay.app.webbrowser.open', return_value=False), patch('vendor.overlay.app.messagebox.showerror'):
+            self.assertFalse(panel.open_browser('http://127.0.0.1/overlay?preview=1'))
+        panel.root.clipboard_append.assert_called_once_with('http://127.0.0.1/overlay?preview=1')

@@ -4,7 +4,7 @@ Aplicación de escritorio para Windows que reúne Animaciones, Overlay y Estadí
 
 ## Abrir
 
-La actualización de esta entrega está en **portable/Piruleta Studio 0.8.5/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado. Las compilaciones de desarrollo con `build.ps1` se crean en `portable/Piruleta Studio/`.
+La actualización de esta entrega está en **portable/Piruleta Studio 0.8.6/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado. Las compilaciones de desarrollo con `build.ps1` se crean en `portable/Piruleta Studio/`.
 
 Para ejecutar el código fuente, con Python 3.11 o posterior (incluido Tkinter), abre **Abrir Piruleta Studio.cmd**. No necesita paquetes de pip. También puedes ejecutar `python app.py` desde esta carpeta.
 
@@ -209,7 +209,7 @@ La pestaña Cámaras del marcador contiene las opciones Cámara estadísticas y 
 - Cámaras a todo ancho y fondo transparente, conservando la franja del nombre y turbo. En RCK son rectangulares con cabeceras inclinadas.
 - Una única instancia de Piruleta Studio en Windows, tanto desde el launcher como desde el ejecutable.
 
-Abre `Abrir Piruleta Studio.cmd` para usar la 0.8.5. Los enlaces OBS Ninja / VDO.Ninja y los modos de cámara se guardan en los perfiles.
+Abre `Abrir Piruleta Studio.cmd` para usar la 0.8.6. Los enlaces OBS Ninja / VDO.Ninja y los modos de cámara se guardan en los perfiles.
 
 
 ## Versión 0.8.5
@@ -234,6 +234,18 @@ Al preparar vídeos, recuperar una preparación de biblioteca o importar los MP4
 
 La conexión y la selección se guardan en `Biblioteca/prepartido.json`. También puedes guardar y cargar una configuración de prepartido. Vista previa usa los datos reales sin cambiar la escena de emisión. Los logos PNG/JPEG/WebP de la fuente admiten enlaces, BLOB y base64. Los logos de postpartido siguen siendo los equipos de la serie.
 
-Postpartido conserva los controles de duración, mostrar hasta ocultar y ocultar, con hasta seis estadísticas básicas. La cabecera muestra el escudo, el nombre y el resultado de cada equipo. El aviso de datos ausentes queda centrado en el pie. El final de serie sigue el orden MVP → victoria → estadísticas.
+Postpartido conserva los controles de duración, mostrar hasta ocultar y ocultar, con hasta seis estadísticas básicas. La cabecera muestra el escudo, el nombre, el resultado y los totales de tiros, salvadas y asistencias de cada equipo. El aviso de datos ausentes queda centrado en el pie. El final de serie sigue el orden MVP → victoria → estadísticas.
 
 Marcador → Elementos incorpora Iconos de acciones. Los eventos de gol, asistencia, parada, tiro y demolición muestran el icono original animado durante 4,5 segundos. Se ocultan durante repeticiones. Los recursos y su referencia de origen están incluidos en `vendor/overlay/assets/action-icons-source.txt`. También se ajustan la altura y posición de las barras de jugadores y el tamaño del turbo con seis cámaras, según Overlay 1.2.4.
+
+
+## Versión 0.8.6
+
+- Overlay incorpora los iconos al extremo opuesto al nombre, tiro y gol simultáneos y una sola entrada por tipo de acción. Los avisos duran 4,5 segundos.
+- Las demoliciones muestran la bomba en el atacante y un aviso de atacante, bomba y víctima sobre toda la barra de la víctima, con el color del atacante. Las repeticiones limpian los avisos.
+- Las vistas previas prueban la apertura de Windows y el navegador; si ambos fallan, el enlace queda copiado para abrirlo manualmente.
+- Postpartido vuelve a mostrar tiros, salvadas y asistencias bajo los nombres, sumando todos los jugadores registrados.
+- Prepartido añade un único botón Mostrar prepartido / Ocultar prepartido. Permite mostrar la previa durante la serie, sin duración fija. Ocultarla devuelve la escena que corresponde al flujo de la serie. Las señales de los partidos y el orden de victoria se siguen procesando mientras está visible.
+- La previa automática durante la preparación conserva su funcionamiento. Si se oculta manualmente, permanece oculta hasta volver a mostrarla. Al elegir Campo o Coches para iniciar la serie, se retira la previa.
+
+Cierra Studio y abre `Abrir Piruleta Studio.cmd` para ejecutar la 0.8.6. La URL de OBS sirve las nuevas pantallas.

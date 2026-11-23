@@ -527,6 +527,26 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.assertTrue((self.app.library.root/'prepartido.json').is_file())
         self.assertEqual(self.app.store.snapshot()['prematch']['config']['teams'][0]['name'], 'Alpha')
 
+    def test_prematch_button_shows_and_hides_without_timer(self):
+        from vendor.overlay.app import normalize_config
+        from vendor.postmatch.prematch import source_signature
+        store = self.app.store
+        store.config = normalize_config({**store.config, 'pre_metrics': ['Shots'],
+            'database': dict(provider='SQLite', location='fixture.db', team_names=['Alpha', 'Beta'])})
+        store.prematch_data = dict(headers=['Team', 'Shots'], rows=[dict(Team='Alpha', Shots=10), dict(Team='Beta', Shots=8)])
+        store.prematch_source = source_signature(store.config['database'])
+        panel = self.app.prematch_panel
+        panel.sync()
+        store.armed = True
+        store.transition('game')
+        panel.toggle_button.invoke()
+        self.assertEqual(panel.toggle_button['text'], 'Ocultar prepartido')
+        self.assertEqual(store.snapshot()['studio']['phase'], 'prematch')
+        self.assertIsNone(store.snapshot()['studio']['remaining'])
+        panel.toggle_button.invoke()
+        self.assertEqual(panel.toggle_button['text'], 'Mostrar prepartido')
+        self.assertEqual(store.snapshot()['studio']['phase'], 'game')
+
     def test_stats_picker_rejects_seventh_and_preserves_one_minimum(self):
         with patch.object(self.app,'error') as error:
             self.app.metric_vars['Touches'].set(True)

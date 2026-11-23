@@ -137,6 +137,7 @@ class Studio(PrematchState, Store):
         super().__init__()
         self.clock = clock
         self.init_prematch()
+        self.manual_prematch = False
         self.preparation_requested = False
         self.player_actions = {}
         self.action_sequence = 0
@@ -179,6 +180,7 @@ class Studio(PrematchState, Store):
         with self.lock:
             pre_config = {key: copy.deepcopy(self.config[key]) for key in PRE_KEYS}
             self.prematch = None
+            self.manual_prematch = False
             self.prematch_consumed = False
             self.preparation_requested = False
             self.player_actions.clear()
@@ -236,7 +238,7 @@ class Studio(PrematchState, Store):
             self.try_prematch()
 
     def try_prematch(self):
-        if not self.preparation_requested or self.armed or self.prematch_consumed:
+        if not self.manual_prematch and (not self.preparation_requested or self.armed or self.prematch_consumed):
             return
         try:
             result = self.prematch_preview()
@@ -248,23 +250,51 @@ class Studio(PrematchState, Store):
             return
         self.prematch = result
         self.prematch_error = ''
-        if self.phase != 'prematch':
+        if not self.manual_prematch and self.phase != 'prematch':
             self.transition('prematch')
 
-    def record_action(self, player, kind):
+    def set_prematch_visibility(self, visible):
+        with self.lock:
+            if visible:
+                result = self.prematch_preview()
+                self.prematch = result
+                self.manual_prematch = True
+                self.prematch_consumed = True
+                self.revision += 1
+            else:
+                self.prematch = None
+                self.manual_prematch = False
+                self.prematch_consumed = True
+                if self.phase == 'prematch':
+                    self.transition('game' if self.armed else 'complete')
+                else:
+                    self.revision += 1
+
+    def record_action(self, player, kind, attacker=None):
         if not isinstance(player, dict) or player.get('TeamNum') not in (0, 1) or not player.get('Name'):
             return
+        now = self.clock()
+        until = now + 4.5
+        identity = (player['TeamNum'], player.get('Shortcut'), player['Name'])
+        # Keep different actions together; a shot followed by a goal shares the goal's display window.
+        if kind == 'goal':
+            shot = self.player_actions.get(identity + ('shot',))
+            if shot and shot['until'] > now:
+                shot['until'] = until
         self.action_sequence += 1
-        key = (player['TeamNum'], player.get('Shortcut'), player['Name'])
-        self.player_actions[key] = dict(Name=player['Name'], TeamNum=player['TeamNum'],
-                                       Shortcut=player.get('Shortcut'), kind=kind,
-                                       id=self.action_sequence, until=self.clock() + 4.5)
+        action = {'Name': player['Name'], 'TeamNum': player['TeamNum'],
+                  'Shortcut': player.get('Shortcut'), 'kind': kind,
+                  'id': self.action_sequence, 'until': until}
+        if isinstance(attacker, dict):
+            action['attacker'] = {key: attacker.get(key) for key in ('Name', 'TeamNum', 'Shortcut')}
+        self.player_actions[identity + (kind,)] = action
 
     def start(self, opening='pre'):
         if opening not in ('pre','field'):
             raise ValueError('Elige Campo o Coches para comenzar.')
         with self.lock:
             self.armed = True
+            self.manual_prematch = False
             self.prematch = None
             self.prematch_consumed = True
             self.transition(opening, 15 if opening == 'field' else self.scene_seconds[opening])
@@ -378,6 +408,8 @@ class Studio(PrematchState, Store):
                     kind = kinds.get(str(data.get('EventName', '')).replace('_', '').lower())
                     if kind:
                         self.record_action(data.get('MainTarget'), kind)
+                        if kind == 'demo' and isinstance(data.get('MainTarget'), dict):
+                            self.record_action(data.get('SecondaryTarget'), 'demo-victim', attacker=data['MainTarget'])
                 elif event == 'GoalScored' and self.goal_armed:
                     self.record_action(data.get('Scorer'), 'goal')
             if event == 'MatchCreated':
@@ -644,11 +676,11 @@ class Studio(PrematchState, Store):
     def snapshot(self):
         with self.lock:
             state = super().snapshot()
-            state['prematch'] = copy.deepcopy(self.prematch) if self.phase == 'prematch' else None
+            state['prematch'] = copy.deepcopy(self.prematch) if self.phase == 'prematch' or self.manual_prematch else None
             now = self.clock()
             self.player_actions = {key: action for key, action in self.player_actions.items() if action['until'] > now}
             state['player_actions'] = [dict(action, remaining=int((action['until'] - now) * 1000)) for action in self.player_actions.values()] if self.config['show_player_actions'] and self.phase == 'game' else []
-            state['app'] = dict(version='0.8.5',developer='Bruno Reboredo Álvarez')
+            state['app'] = dict(version='0.8.6',developer='Bruno Reboredo Álvarez')
             state['goal_effect'] = dict(id=self.goal_sequence, remaining=max(0,int((self.goal_until-self.clock())*1000)),team=self.goal_team)
             if state.get('postmatch'):
                 state['postmatch']['visible'] = self.phase == 'stats'
@@ -659,6 +691,10 @@ class Studio(PrematchState, Store):
                                    waiting_podium=bool(self.pending_stats or self.pending_victory) and self.podium_due is None,
                                    pending_victory=self.pending_victory,
                                    podium_remaining=max(0, self.podium_due-self.clock()) if self.podium_due is not None else None)
+            if self.manual_prematch and self.prematch is not None:
+                state['studio']['phase'] = 'prematch'
+                state['studio']['remaining'] = None
+                state['studio']['held'] = False
             if (self.goal_until > self.clock() and self.config['show_events'] and self.phase == 'game'
                     and not self.history_replay and (self.playlist_id is None or self.playlist_id in PRIVATE_PLAYLISTS)):
                 state['studio']['gameplay'] = True

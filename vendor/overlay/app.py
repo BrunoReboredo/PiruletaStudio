@@ -461,6 +461,11 @@ def preview_snapshot(store, replay=False):
     snapshot['player_actions'] = [dict(player, kind=kind, id=f'preview-{sample_tick}-{i}', remaining=sample_remaining)
                                   for i, (player, kind) in enumerate(zip(snapshot['match']['players'],
                                                                        ('goal', 'assist', 'save', 'shot', 'demo')))] if not replay else []
+    if not replay:
+        players = snapshot['match']['players']
+        snapshot['player_actions'].append(dict(players[0], kind='shot', id=f'preview-{sample_tick}-shot', remaining=sample_remaining))
+        snapshot['player_actions'].append(dict(players[2], kind='demo-victim', attacker=players[4],
+                                               id=f'preview-{sample_tick}-victim', remaining=sample_remaining))
     if replay:
         snapshot['goal_replay']['name'] = snapshot['match']['target']
     return snapshot
@@ -828,6 +833,25 @@ class App:
         ttk.Button(buttons, text='Cancelar', command=dialog.destroy).pack(side='left', padx=5)
         ttk.Button(buttons, text='Guardar cámaras', command=save_cameras).pack(side='left')
         dialog.bind('<Escape>', lambda event: dialog.destroy())
+
+    def open_browser(self, url):
+        try:
+            if os.name == 'nt':
+                try:
+                    os.startfile(url)
+                    return True
+                except OSError:
+                    pass
+            if webbrowser.open(url, new=2):
+                return True
+        except (OSError, webbrowser.Error):
+            pass
+        self.root.clipboard_clear()
+        self.root.clipboard_append(url)
+        messagebox.showerror('No se pudo abrir el navegador',
+                             'He copiado el enlace de la vista previa. Pégalo en tu navegador para abrirlo.',
+                             parent=self.root)
+        return False
 
     def color(self, key):
         dialog = tk.Toplevel(self.root, bg='#201b2c')

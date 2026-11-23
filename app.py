@@ -40,7 +40,7 @@ class App:
         self.library = Library(library_dir or LIBRARY)
         self.profile_fingerprints = set()
         self.legacy_fingerprints = set()
-        root.title('Piruleta Studio 0.8.5 · Control de retransmisión')
+        root.title('Piruleta Studio 0.8.6 · Control de retransmisión')
         self.icon_image = tk.PhotoImage(master=root, file=str(ROOT/'vendor/branding/piruleta.png'))
         root.iconphoto(True, self.icon_image)
         if os.name == 'nt':
@@ -111,7 +111,7 @@ class App:
         ttk.Label(root, textvariable=self.status, background='#14121e', foreground='#b6a9c8').pack(fill='x', padx=24, pady=(0, 12))
         ttk.Label(
             root,
-            text='Versión 0.8.5\nAplicación desarrollada por Bruno Reboredo Álvarez',
+            text='Versión 0.8.6\nAplicación desarrollada por Bruno Reboredo Álvarez',
             justify='right', background='#14121e', foreground='#b6a9c8', font=('Segoe UI', 8),
         ).pack(anchor='e', padx=24, pady=(0, 10))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -169,7 +169,7 @@ class App:
         ttk.Label(top, textvariable=self.phase, font=('Segoe UI', 17, 'bold'), background='#14121e').pack(side='left')
         self.start_button = ttk.Button(top, text='Iniciar serie', command=self.start, state='disabled', style='Accent.TButton')
         self.start_button.pack(side='right')
-        ttk.Button(top, text='Vista del programa', command=lambda: webbrowser.open(self.url+'/program')).pack(side='right', padx=8)
+        ttk.Button(top, text='Vista del programa', command=lambda: self.marker.open_browser(self.url+'/program')).pack(side='right', padx=8)
         connection = ttk.LabelFrame(self.control, text='Una única URL para OBS · fuente de navegador de 1920 × 1080')
         connection.pack(fill='x', pady=(0, 10))
         self.program_url = tk.StringVar(value=self.url+'/program')
@@ -771,6 +771,7 @@ class App:
         self.note.set('Serie finalizada ('+wins+'). Completa los datos de los nuevos equipos para preparar otra serie.')
 
     def tick(self):
+        self.prematch_panel.refresh()
         self.store.tick()
         state = self.store.snapshot()
         self.marker.refresh()

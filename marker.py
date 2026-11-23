@@ -271,11 +271,10 @@ class MarkerPanel(OverlayApp):
                 messagebox.showerror('No se pudo cargar el marcador', str(exc), parent=self.root)
 
     def preview_goal(self):
-        import webbrowser
         from urllib.parse import urlencode
         styles = {'Torneo Piruleta': 'piruleta', 'Bigness League': 'bigness', 'RCS': 'rcs', 'RCK': 'rck'}
         query = urlencode(dict(preview=1, goal=1, curtain=styles[self.vars['goal_style'].get()]))
-        webbrowser.open(self.owner.url + '/overlay?' + query)
+        self.open_browser(self.owner.url + '/overlay?' + query)
 
     def sync_colors(self):
         for key, value in self.color_vars.items():
