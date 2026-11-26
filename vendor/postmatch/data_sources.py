@@ -15,20 +15,59 @@ from .metrics import CATALOG
 EXTRA = [dict(key=k, label=l, group='Serie y torneo', unit='', aggregate='sum') for k, l in [
     ('LeaguePoints', 'Puntos de clasificación'), ('SeriesPlayed', 'Series jugadas'),
     ('SeriesWins', 'Series ganadas'), ('SeriesLosses', 'Series perdidas'),
+    ('SeriesDiff', 'Diferencia de serie'),
     ('GoalsFor', 'Goles a favor'), ('GoalsAgainst', 'Goles en contra')]]
+EXTRA.append(dict(key='MMRAvg', label='MMR medio', group='Serie y torneo', unit='', aggregate='mean'))
+EXTRA.extend([
+    dict(key='GoalPct', label='Porcentaje de goles', group='Serie y torneo', unit='%', aggregate='ratio'),
+])
 PRE_CATALOG = CATALOG + EXTRA
-PRE_DEFAULT = ['Ranking', 'LeaguePoints', 'SeriesPlayed', 'SeriesWins', 'GoalsFor', 'GoalDiff']
+# The full catalogue remains available to postmatch rendering and legacy mappings.
+PRE_PICKER_LABELS = [
+    ('Goals', 'Goles'), ('Assists', 'Asistencias'), ('Shots', 'Tiros'), ('Saves', 'Salvadas'),
+    ('Wins', 'Victorias'), ('Losses', 'Derrotas'),
+    ('GoalDiff', 'Diferencia de goles'), ('GoalPct', 'Porcentaje de goles'), ('Ranking', 'Puesto'),
+    ('GoalsPerGame', 'Goles por partido'), ('AssistsPerGame', 'Asistencias por partido'),
+    ('ShotsPerGame', 'Tiros por partido'), ('SavesPerGame', 'Salvadas por partido'),
+    ('LeaguePoints', 'Puntos'), ('SeriesPlayed', 'Series jugadas'), ('SeriesWins', 'Series ganadas'),
+    ('SeriesLosses', 'Series perdidas'), ('SeriesDiff', 'Diferencia de serie'),
+    ('GoalsAgainst', 'Goles en contra'), ('MMRAvg', 'MMR medio'),
+]
+PRE_PICKER = [dict(next(m for m in PRE_CATALOG if m['key']==key), label=label, group='Prepartido')
+              for key, label in PRE_PICKER_LABELS]
+PRE_PICKER_KEYS = {m['key'] for m in PRE_PICKER}
+
+
+def normalize_pre_metrics(selected):
+    known = {m['key'] for m in PRE_CATALOG}
+    if (not isinstance(selected, list) or not 1 <= len(selected) <= 6
+            or any(not isinstance(key, str) or key not in known for key in selected)
+            or len(set(selected)) != len(selected)):
+        raise ValueError('Elige entre 1 y 6 estadísticas diferentes para el prepartido.')
+    aliases = {'GoalsFor': 'Goals', 'Score': 'LeaguePoints'}
+    compatible = []
+    for key in selected:
+        key = aliases.get(key, key)
+        if key in PRE_PICKER_KEYS and key not in compatible:
+            compatible.append(key)
+    return compatible or list(PRE_DEFAULT)
+
+PRE_DEFAULT = ['Ranking', 'LeaguePoints', 'SeriesPlayed', 'SeriesWins', 'Goals', 'GoalDiff']
 DB_DEFAULT = dict(provider='Google Sheets', location='', credential_file='', query='SELECT * FROM estadisticas',
                   team_names=['', ''], show_logos=True, period='tournament', display='Automático', filter_column='', filter_value='', mapping={})
 
 def token(value):
     return re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', str(value)).encode('ascii', 'ignore').decode().lower())
 
-ALIASES = {'Team': ['equipo', 'team', 'teamname'], 'Name': ['jugador', 'player', 'name', 'nombre'],
+ALIASES = {'GoalPct': ['degoles', 'porcentajedegoles', 'porcentajegoles', 'golesporcentaje', 'goalpercentage', 'goalspercentage'],
+    'Matches': ['partidosjugados', 'pj', 'gamesplayed'],
+    'SeriesLosses': ['seriesperdidas', 'sp', 'diferenciasjsg'],
+    'MMRAvg': ['mmrmedio', 'mmrmedia', 'averagemmr', 'mmrpromedio'], 'Team': ['equipo', 'team', 'teamname'], 'Name': ['jugador', 'player', 'name', 'nombre'],
     'Logo': ['logo', 'escudo', 'logoequipo', 'teamlogo', 'logourl'],
-    'Ranking': ['pos', 'posicion', 'ranking'], 'LeaguePoints': ['pts', 'puntosclasificacion'],
-    'SeriesPlayed': ['sj', 'seriesjugadas'], 'SeriesWins': ['sg', 'seriesganadas'],
-    'GoalsFor': ['gf'], 'GoalsAgainst': ['gc'], 'GoalDiff': ['dg', 'diferenciagfgc'], 'GamesRecord': ['gamesdif'], 'Goals': ['golesmarcados'], 'Assists': ['asistenciasdadas'], 'SeriesLosses': ['diferenciasjsg']}
+    'Ranking': ['pos', 'posicion', 'ranking', 'puesto'], 'LeaguePoints': ['pts', 'puntosclasificacion', 'puntos'],
+    'SeriesPlayed': ['sj', 'seriesjugadas'], 'SeriesWins': ['sg', 'seriesganadas', 'partidosganados'],
+    'SeriesDiff': ['ds', 'diferenciadeserie', 'diferenciadeseries', 'diferenciaserie', 'seriesdiff'],
+    'GoalsFor': ['gf'], 'GoalsAgainst': ['gc'], 'GoalDiff': ['dg', 'diferenciagfgc'], 'GamesRecord': ['gamesdif'], 'Goals': ['golesmarcados'], 'Assists': ['asistenciasdadas']}
 for metric in PRE_CATALOG:
     ALIASES.setdefault(metric['key'], []).extend([token(metric['key']), token(metric['label'])])
 
@@ -202,6 +241,20 @@ def presentation(dataset, config, teams, selected):
                 p.update(Wins=int(record[1]), Losses=int(record[2]), Matches=int(record[1])+int(record[2]))
             if p.get('SeriesPlayed') is not None and p.get('SeriesWins') is not None and p.get('SeriesLosses') is None:
                 p['SeriesLosses'] = p['SeriesPlayed']-p['SeriesWins']
+            if p.get('Goals') is None:
+                p['Goals'] = p.get('GoalsFor')
+            if p.get('GoalsFor') is None:
+                p['GoalsFor'] = p.get('Goals')
+            if p.get('LeaguePoints') is None:
+                p['LeaguePoints'] = p.get('Score')
+            if p.get('GoalDiff') is None and p.get('GoalsFor') is not None and p.get('GoalsAgainst') is not None:
+                p['GoalDiff'] = p['GoalsFor']-p['GoalsAgainst']
+            if p.get('SeriesDiff') is None and p.get('SeriesWins') is not None and p.get('SeriesLosses') is not None:
+                p['SeriesDiff'] = p['SeriesWins']-p['SeriesLosses']
+            for field in ('Goals', 'Assists', 'Shots', 'Saves'):
+                key = field+'PerGame'
+                if p.get(key) is None and p.get('Matches') and p.get(field) is not None:
+                    p[key] = p[field]/p['Matches']
             if p.get('WinRate') is None and p.get('Matches') and p.get('Wins') is not None:
                 p['WinRate'] = 100*p['Wins']/p['Matches']
             members.append(p)

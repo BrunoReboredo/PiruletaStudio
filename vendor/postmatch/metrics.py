@@ -284,10 +284,11 @@ class Statistics:
                     add(row, 'GoalCount', 1)
                     row['GoalSpeedMax'] = max(row.get('GoalSpeedMax', 0), speed*.036)
                 self.first_goal = True
-        elif event == 'StatfeedEvent' and data.get('EventName') == 'Demolish':
+        elif event == 'StatfeedEvent' and str(data.get('EventName', '')).replace('_', '').lower() in ('demolish', 'demolition'):
             attacker, victim = data.get('MainTarget', {}), data.get('SecondaryTarget', {})
             if attacker.get('Name') and victim.get('Name'):
                 row = self.record(attacker)
+                add(row, 'DemoEvents', 1)
                 name = victim['Name']
                 row['victims'][name] = row['victims'].get(name, 0)+1
                 add(self.record(victim), 'DemosReceived', 1)

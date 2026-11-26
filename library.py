@@ -127,7 +127,7 @@ def clip_keys(profile, renderer_signature, field_renderer=None):
     result = {key: hashlib.sha256(json.dumps(dict(**shared, **spec), sort_keys=True).encode()).hexdigest()
               for key, spec in specifications.items()}
     field = dict(schema=1, renderer=field_renderer or renderer_signature, kind='field',
-                 stadium=profile.get('stadium','Champions Field'), header=profile['event'], round=profile['round'],
+                 stadium=profile.get('stadium','Champions Field'), header=profile.get('field_title',profile['event']), round=profile.get('field_subtitle',profile['round']),
                  teams=[dict(name=t['name'], logo=t['logo']) for t in teams])
     result['field'] = hashlib.sha256(json.dumps(field, sort_keys=True).encode()).hexdigest()
     return result

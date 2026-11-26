@@ -10,6 +10,7 @@ from tkinter import ttk, colorchooser, filedialog, messagebox
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import webbrowser
 from .boost_usage import BoostUsage
+from .metrics import Statistics, identity
 from .roster import normalize_player, merge_players
 
 ROOT = Path(__file__).resolve().parent
@@ -61,6 +62,7 @@ class Store:
         self.last_update = 0
         self.postmatch = None
         self.boost_usage = BoostUsage()
+        self.metrics = Statistics(clock=lambda: getattr(self, 'clock', time.monotonic)())
         self.match_guid = None
         self.roster = []
 
@@ -103,6 +105,7 @@ class Store:
                 guid = d.get('MatchGuid')
                 if (guid and guid != self.match_guid) or (self.postmatch and m['scores'] == [0, 0] and m['time'] > 0 and d.get('Players')):
                     self.boost_usage.reset()
+                    self.metrics.reset_match()
                     self.roster = []
                     self.postmatch = None
                 if guid:
@@ -120,6 +123,13 @@ class Store:
                         player['Boost'] = 0
                     players.append(player)
                 self.boost_usage.update(players, replay=bool(g.get('bReplay', False)))
+                self.metrics.update(players, g)
+                for player in players:
+                    row = self.metrics.rows.get(identity(player), {})
+                    if 'Demos' in row or 'DemoEvents' in row:
+                        player['Demos'] = max(row.get('Demos', 0), row.get('DemoEvents', 0))
+                    for key in ('BoostCollected', 'BoostingTime', 'BoostZeroTime', 'DemosReceived'):
+                        player[key] = round(row.get(key, 0), 2)
                 if not g.get('bReplay', False):
                     self.roster = merge_players(self.roster, players)
                 else:
@@ -136,11 +146,13 @@ class Store:
                 m['overtime'] = bool(d.get('bOvertime', False))
             elif event == 'GoalScored':
                 self.boost_usage.boundary(active=False)
+                self.metrics.boundary(active=False)
                 # Goals update from UpdateState; no on-screen goal/scorer messages.
                 m['banner'] = ''
                 self.banner_until = 0
             elif event == 'MatchEnded':
                 self.boost_usage.boundary(active=False)
+                self.metrics.boundary(active=False)
                 winner, guid = d.get('WinnerTeamNum'), d.get('MatchGuid')
                 if winner in (0, 1):
                     new_result = not self.postmatch or (guid and self.postmatch['guid'] != guid)
@@ -165,18 +177,36 @@ class Store:
                     self.postmatch = None
                     self.roster = []
                     self.boost_usage.reset()
+                    self.metrics.reset_match()
                     self.match_guid = guid
                 if event != 'MatchStarted':
                     self.boost_usage.boundary(False)
+                    self.metrics.boundary(False)
             elif event in ('CountdownBegin', 'RoundStarted', 'MatchUnpaused', 'GoalReplayEnd'):
                 self.boost_usage.boundary(active=event in ('RoundStarted', 'MatchUnpaused'))
+                self.metrics.boundary(active=event in ('RoundStarted', 'MatchUnpaused'))
             elif event in ('MatchPaused', 'GoalReplayStart'):
                 self.boost_usage.boundary(active=False)
+                self.metrics.boundary(active=False)
             elif event == 'MatchDestroyed':
                 self.roster = []
                 self.boost_usage.reset()
+                self.metrics.reset_match()
                 self.match_guid = None
                 m['players'], m['target'] = [], ''
+            elif event in ('BoostPickup', 'StatfeedEvent'):
+                payload = copy.deepcopy(d)
+                for key in ('Player', 'MainTarget', 'SecondaryTarget'):
+                    if isinstance(payload.get(key), dict):
+                        payload[key] = normalize_player(payload[key]) or {}
+                self.metrics.event(event, payload)
+                for player in self.roster:
+                    row = self.metrics.rows.get(identity(player), {})
+                    if 'Demos' in row or 'DemoEvents' in row:
+                        player['Demos'] = max(row.get('Demos', 0), row.get('DemoEvents', 0))
+                    for key in ('BoostCollected', 'BoostingTime', 'BoostZeroTime', 'DemosReceived'):
+                        player[key] = round(row.get(key, 0), 2)
+                m['players'] = merge_players(self.roster)
             else:
                 return False
             return True

@@ -17,7 +17,7 @@ PHASES = ('prematch', 'field', 'pre', 'game', 'victory0', 'victory1', 'stats', '
 
 
 def defaults():
-    return {'bestof': 5, 'event': 'TORNEO PIRULETA', 'round': 'FINAL · PARTIDO [GAME] · BO[SERIE]',
+    return {'bestof': 5, 'format_selected': False, 'event': '', 'round': '', 'field_title': '', 'field_subtitle': '',
             'blender': r'C:\Program Files\Blender Foundation\Blender 4.4\blender.exe',
             'teams': [dict(name='', short='', logo='', color=color, car=car, skin='')
                       for color, car in zip(('#fa54b7', '#ffd14c'), CARS)],
@@ -67,6 +67,11 @@ def detect_decal(path):
 
 def validate(profile):
     p = copy.deepcopy(profile)
+    p['format_selected'] = bool(p.get('format_selected', True))
+    for key, legacy in [('field_title', 'event'), ('field_subtitle', 'round')]:
+        p[key] = str(p.get(key, p.get(legacy, ''))).strip()
+        if len(p[key]) > 120:
+            raise ValueError('Los textos de Campo admiten hasta 120 caracteres.')
     p['victory_header'] = str(p.get('victory_header', p.get('event', ''))).strip()
     if len(p['victory_header']) > 80:
         raise ValueError('El texto de victoria admite un máximo de 80 caracteres.')
@@ -118,6 +123,9 @@ def validate(profile):
 
 def fingerprint(profile, include_stadium=True):
     data = {k: profile[k] for k in ('teams', 'event', 'round', 'bestof')}
+    for key, legacy in [('field_title', 'event'), ('field_subtitle', 'round')]:
+        if profile.get(key, profile[legacy]) != profile[legacy]:
+            data[key] = profile[key]
     if include_stadium and profile.get('stadium','Champions Field') != 'Champions Field':
         data['stadium'] = profile['stadium']
     if profile.get('paint_finish','Brillante') != 'Brillante':
@@ -169,6 +177,9 @@ class Studio(PrematchState, Store):
         self.in_goal_replay = False
         self.last_goal = None
         self.auto_camera_until = 0
+        self.overtime_started = False
+        self.countdown_started = None
+        self.overtime_until = 0
         self.pending_victory = None
         self.pending_stats = False
         self.podium_due = None
@@ -185,6 +196,10 @@ class Studio(PrematchState, Store):
             self.preparation_requested = False
             self.player_actions.clear()
             self.boost_usage.reset()
+            self.metrics.reset_match()
+            self.overtime_started = False
+            self.countdown_started = None
+            self.overtime_until = 0
             self.roster = []
             self.podium_at = None
             self.podium_guid = None
@@ -194,7 +209,7 @@ class Studio(PrematchState, Store):
             self.profile = p
             self.config = copy.deepcopy(DEFAULT)
             self.config.update(pre_config)
-            self.config.update(bestof=p['bestof'], event=p['event'], round=p['round'], auto_series=True)
+            self.config.update(bestof=p['bestof'], format_selected=p['format_selected'], event=p['event'], round=p['round'], auto_series=True)
             self.config['api_port'] = p['api_port']
             self.config['show_events'] = True
             for i, team in enumerate(p['teams']):
@@ -397,6 +412,23 @@ class Studio(PrematchState, Store):
         if not isinstance(data, dict):
             return False
         with self.lock:
+            if event in ('MatchCreated', 'MatchStarted', 'ReplayCreated', 'MatchDestroyed'):
+                self.match['overtime'] = False
+                self.overtime_started = False
+                self.countdown_started = None
+                self.overtime_until = 0
+            if event in ('RoundStarted', 'GoalReplayStart', 'MatchEnded', 'PodiumStart'):
+                self.countdown_started = None
+                self.overtime_until = 0
+            if event == 'CountdownBegin':
+                self.countdown_started = self.clock()
+            overtime_data = data.get('Game', {}) if event == 'UpdateState' else data
+            overtime = overtime_data.get('bOvertime') if isinstance(overtime_data, dict) else None
+            if overtime is None:
+                overtime = self.match['overtime']
+            if overtime and not self.overtime_started and self.countdown_started is not None:
+                self.overtime_started = True
+                self.overtime_until = self.countdown_started + 3
             if event in ('MatchCreated', 'ReplayCreated', 'GoalReplayStart', 'RoundStarted', 'MatchDestroyed', 'MatchStarted'):
                 self.player_actions.clear()
             if (self.armed and self.phase == 'game' and self.config['show_player_actions']
@@ -457,7 +489,11 @@ class Studio(PrematchState, Store):
                     # GoalSpeed is already reported in km/h by the live exporter.
                     speed_kmh = (math.floor(speed + 0.5) if type(speed) in (int, float)
                                  and math.isfinite(speed) and speed >= 0 else None)
-                    self.last_goal = {'name': scorer.get('Name') or '', 'team': team, 'speed_kmh': speed_kmh}
+                    assister = data.get('Assister')
+                    assist_name = assister.get('Name') if isinstance(assister, dict) else ''
+                    self.last_goal = {'name': scorer.get('Name') or '', 'team': team,
+                                      'assist_name': assist_name.strip() if isinstance(assist_name, str) else '',
+                                      'speed_kmh': speed_kmh}
                     if self.config['show_events']:
                         self.goal_sequence += 1
                         self.goal_until = self.clock()+3
@@ -483,6 +519,7 @@ class Studio(PrematchState, Store):
                         self.gameplay = True
             if event == 'MatchEnded':
                 self.boost_usage.boundary(active=False)
+                self.metrics.boundary(active=False)
                 if self.armed and not self.history_replay and (self.playlist_id is None or self.playlist_id in PRIVATE_PLAYLISTS):
                     self.finish(data.get('WinnerTeamNum'), data.get('MatchGuid'), automatic=True)
                 return True
@@ -502,6 +539,7 @@ class Studio(PrematchState, Store):
                 self.podium_at = None
                 self.podium_guid = None
                 self.boost_usage.reset()
+                self.metrics.reset_match()
                 self.roster = []
                 self.match_guid = data.get('MatchGuid')
                 self.pending_victory = None
@@ -522,6 +560,7 @@ class Studio(PrematchState, Store):
                     self.podium_at = None
                     self.podium_guid = None
                     self.boost_usage.reset()
+                    self.metrics.reset_match()
                     self.roster = []
                     self.match_guid = data.get('MatchGuid')
                     self.pending_victory = None
@@ -556,6 +595,7 @@ class Studio(PrematchState, Store):
             if self.result_latched or key in self.finished or series_state(self.config)['complete']:
                 return False
             self.boost_usage.boundary(active=False)
+            self.metrics.boundary(active=False)
             self.gameplay = False
             self.finished.add(key)
             self.result_latched = True
@@ -598,6 +638,10 @@ class Studio(PrematchState, Store):
     def reset_series(self):
         with self.lock:
             self.boost_usage.reset()
+            self.metrics.reset_match()
+            self.overtime_started = False
+            self.countdown_started = None
+            self.overtime_until = 0
             self.roster = []
             self.podium_at = None
             self.podium_guid = None
@@ -630,6 +674,10 @@ class Studio(PrematchState, Store):
             if not self.armed or series_state(self.config)['complete']:
                 raise ValueError('Inicia una serie que no haya terminado antes de preparar el siguiente partido.')
             self.boost_usage.reset()
+            self.metrics.reset_match()
+            self.overtime_started = False
+            self.countdown_started = None
+            self.overtime_until = 0
             self.roster = []
             self.podium_at = None
             self.podium_guid = None
@@ -680,7 +728,7 @@ class Studio(PrematchState, Store):
             now = self.clock()
             self.player_actions = {key: action for key, action in self.player_actions.items() if action['until'] > now}
             state['player_actions'] = [dict(action, remaining=int((action['until'] - now) * 1000)) for action in self.player_actions.values()] if self.config['show_player_actions'] and self.phase == 'game' else []
-            state['app'] = dict(version='0.8.6',developer='Bruno Reboredo Álvarez')
+            state['app'] = dict(version='0.8.7',developer='Bruno Reboredo Álvarez')
             state['goal_effect'] = dict(id=self.goal_sequence, remaining=max(0,int((self.goal_until-self.clock())*1000)),team=self.goal_team)
             if state.get('postmatch'):
                 state['postmatch']['visible'] = self.phase == 'stats'
@@ -700,11 +748,12 @@ class Studio(PrematchState, Store):
                 state['studio']['gameplay'] = True
             replay_visible = (self.phase == 'game' and self.in_goal_replay and self.last_goal is not None
                               and not self.history_replay and self.config['show_goal_replay']
-                              and self.config['design'] != 'RCK' and self.playlist_id in PRIVATE_PLAYLISTS)
+                              and self.playlist_id in PRIVATE_PLAYLISTS)
             state['goal_replay_active'] = (self.phase == 'game' and self.in_goal_replay
                                            and not self.history_replay and self.playlist_id in PRIVATE_PLAYLISTS)
             state['goal_replay'] = copy.deepcopy(self.last_goal) if replay_visible else None
-            if replay_visible:
+            state['overtime_remaining'] = max(0, int((self.overtime_until-now)*1000)) if self.phase == 'game' and not self.history_replay else 0
+            if replay_visible or state['goal_replay_active']:
                 state['studio']['gameplay'] = True
             state['auto_camera_remaining'] = (
                 max(0, int((self.auto_camera_until-self.clock())*1000))

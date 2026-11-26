@@ -5,8 +5,8 @@ from .metrics import CATALOG, DEFAULT_METRICS
 
 
 def build_statistics(app, parent, prematch=False):
-    from .data_sources import PRE_CATALOG, PRE_DEFAULT
-    catalog = PRE_CATALOG if prematch else [m for m in CATALOG if m['group'] != 'Serie y torneo']
+    from .data_sources import PRE_PICKER, PRE_DEFAULT
+    catalog = PRE_PICKER if prematch else [m for m in CATALOG if m['group'] != 'Serie y torneo']
     defaults_list = PRE_DEFAULT if prematch else DEFAULT_METRICS
     metrics_key = 'pre_metrics' if prematch else 'metrics'
     mode_key = 'pre_team_mode' if prematch else 'team_mode'
@@ -66,12 +66,17 @@ def build_statistics(app, parent, prematch=False):
             checks[key].configure(state='normal' if key in chosen or len(chosen) < 6 else 'disabled')
 
     def toggle(key):
+        if key in chosen and len(chosen) == 1 and not variables[key].get():
+            refresh()
+            return
         if variables[key].get():
             if key not in chosen and len(chosen) < 6:
                 chosen.append(key)
         elif key in chosen:
             chosen.remove(key)
         refresh()
+        if prematch:
+            accept()
 
     previous_group = None
     for metric in catalog:
@@ -94,6 +99,8 @@ def build_statistics(app, parent, prematch=False):
             refresh()
             selection.selection_clear(0, 'end')
             selection.selection_set(j)
+            if prematch:
+                accept()
 
     buttons = ttk.Frame(right)
     buttons.pack(fill='x', pady=6)
@@ -103,6 +110,8 @@ def build_statistics(app, parent, prematch=False):
     def defaults():
         chosen[:] = defaults_list
         refresh()
+        if prematch:
+            accept()
 
     ttk.Button(right, text='Restaurar selección inicial', command=defaults).pack(fill='x', pady=8)
     ttk.Label(right, text=('— = Sin datos en la fuente.\nLos periodos se filtran en Conexión.' if prematch else '— = Sin datos registrados.\nMVP = más puntos del partido.'),
@@ -119,16 +128,12 @@ def build_statistics(app, parent, prematch=False):
         except ValueError as exc:
             messagebox.showwarning('Selecciona estadísticas', str(exc), parent=win)
             return
-        with app.store.lock:
-            app.store.config.update(selection_config)
-            if prematch and app.store.prematch:
-                try:
-                    app.store.prematch = app.store.prematch_preview()
-                except ValueError as exc:
-                    app.store.prematch = None
-                    app.store.prematch_error = str(exc)
         if prematch:
-            app.apply()
+            if not app.apply():
+                return
+        else:
+            with app.store.lock:
+                app.store.config.update(selection_config)
         count.configure(text=f'{len(chosen)} / 6 · Selección aplicada')
 
     footer = ttk.Frame(outer)
@@ -141,6 +146,11 @@ def build_statistics(app, parent, prematch=False):
         refresh()
 
     if prematch:
+        app.pre_metric_vars = variables
+        app.pre_metric_checks = checks
+        app.pre_metric_order = selection
+        app.toggle_pre_metric = toggle
+        app.move_pre_metric = move
         app.pre_statistics_settings = settings
     else:
         app.accept_statistics = accept

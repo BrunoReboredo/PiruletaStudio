@@ -14,7 +14,7 @@ def signature():
 def project(profile):
     from vendor.animations.cinema import stadium_project
     p=stadium_project(ROOT,profile.get('stadium','Champions Field'))
-    p['variables'].update(torneo=profile['event'],ronda=profile['round'],
+    p['variables'].update(torneo=profile.get('field_title',profile['event']),ronda=profile.get('field_subtitle',profile['round']),
         equipo_a=profile['teams'][0]['name'],equipo_b=profile['teams'][1]['name'])
     for side, team in zip(('A','B'),profile['teams']):
         for item in p['elements']:

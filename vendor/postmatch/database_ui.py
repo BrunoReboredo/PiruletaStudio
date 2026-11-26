@@ -4,7 +4,7 @@ import queue
 import threading
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
-from .data_sources import PROVIDERS, PRE_CATALOG, auto_mapping, read_source, token, available_teams
+from .data_sources import PROVIDERS, PRE_PICKER, auto_mapping, read_source, token, available_teams
 from .stats_dialog import build_statistics
 
 
@@ -27,8 +27,8 @@ def build_database(app, parent):
             return 'break'
     app.root.bind('<MouseWheel>', wheel, add='+')
     selection = ttk.Frame(tabs)
+    tabs.add(selection, text='Datos a mostrar')
     tabs.add(connection_page, text='Conexión y datos')
-    tabs.add(selection, text='Estadísticas de serie y torneo')
     app.prematch_notebook = tabs
     pre_sync = build_statistics(app, selection, prematch=True)
     variables = {key: tk.StringVar() for key in ('provider', 'location', 'credential_file', 'period', 'display', 'filter_column', 'filter_value', 'event', 'round')}
@@ -186,7 +186,7 @@ def build_database(app, parent):
         content.bind('<Configure>', lambda e: canvas.configure(scrollregion=canvas.bbox('all')))
         canvas.bind('<Configure>', lambda e: canvas.itemconfigure(item, width=e.width))
         choices = {}
-        for key, label in [('Team', 'Equipo (obligatorio)'), ('Name', 'Jugador (vacío = solo equipos)'), ('Logo', 'Logo del equipo (opcional)')]+[(m['key'], m['label']) for m in PRE_CATALOG]:
+        for key, label in [('Team', 'Equipo (obligatorio)'), ('Name', 'Jugador (vacío = solo equipos)'), ('Logo', 'Logo del equipo (opcional)'), ('Matches', 'Partidos jugados (para calcular medias)')]+[(m['key'], m['label']) for m in PRE_PICKER]:
             row = ttk.Frame(content)
             row.pack(fill='x', pady=3)
             ttk.Label(row, text=label, width=33).pack(side='left')

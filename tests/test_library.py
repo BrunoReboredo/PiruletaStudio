@@ -187,8 +187,10 @@ class LibraryTests(unittest.TestCase):
         self.prepare()
         self.profile.update(bestof=7, round='Semifinal')
         self.runner.reset_mock()
-        self.assertEqual(len(self.prepare()['reused']), 3)
+        self.field_runner.reset_mock()
+        self.assertEqual(len(self.prepare()['reused']), 4)
         self.runner.assert_not_called()
+        self.field_runner.assert_not_called()
 
 
     def test_victory_heading_regenerates_only_both_victories(self):

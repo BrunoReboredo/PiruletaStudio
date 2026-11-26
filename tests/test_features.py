@@ -343,6 +343,66 @@ class DesktopIntegrationTests(unittest.TestCase):
             team.update(name=f'Team {i}', short=f'T{i}', logo=str(logo))
         self.app.populate(p)
         self.app.configure()
+        self.app.marker.format_var.set('BO5')
+        self.app.marker.change_format()
+
+    def test_empty_marker_defaults_and_live_setup_team_sync(self):
+        self.app.populate(defaults())
+        self.app.fields[0]['name'].set('Club nuevo')
+        self.app.fields[0]['short'].set('CN')
+        self.app.fields[0]['color'].set('#123456')
+        self.app.fields[0]['logo'].set(str(Path(__file__).resolve().parents[1]/'vendor/overlay/assets/torneo.png'))
+        self.app.sync_marker_teams()
+        self.assertEqual(self.app.marker.team_vars[0]['name'].get(), 'Club nuevo')
+        self.assertEqual(self.app.store.config['teams'][0]['short'], 'CN')
+        self.assertTrue(self.app.store.config['teams'][0]['logo'].startswith('data:image/png'))
+        self.assertEqual(self.app.store.config['colors']['pink'], '#123456')
+        self.app.store.config.update(event='', round='', format_selected=False)
+        self.app.marker.sync()
+        self.assertEqual(self.app.marker.format_var.get(), '')
+        self.assertEqual(self.app.marker.vars['event'].get(), '')
+        self.assertEqual(self.app.marker.vars['round'].get(), '')
+        self.assertEqual(self.app.marker.apply_button.pack_info()['side'], 'right')
+        # Drafts of the next series must not overwrite teams currently on air.
+        self.app.store.armed=True
+        self.app.fields[0]['name'].set('Borrador siguiente')
+        self.app.sync_marker_teams()
+        self.assertEqual(self.app.store.config['teams'][0]['name'], 'Club nuevo')
+
+    def test_selected_format_updates_profile_and_render_identity(self):
+        from studio import fingerprint
+        self.app.store.config['format_selected'] = False
+        self.app.media['files'] = {}
+        with patch.object(self.app, 'error') as error, patch.object(self.app, 'choose_opening') as opening:
+            self.app.start()
+            error.assert_called_once()
+            opening.assert_not_called()
+        self.app.marker.format_var.set('BO3')
+        self.app.marker.change_format()
+        self.assertEqual(self.app.profile['bestof'], 3)
+        self.assertTrue(self.app.store.config['format_selected'])
+        self.assertIn(fingerprint(self.app.profile), self.app.profile_fingerprints)
+
+    def test_field_text_and_victory_text_are_independent(self):
+        import field
+        before=clip_keys(self.app.profile, 'renderer', 'field-renderer')
+        self.app.vars['field_title'].set('Liga especial')
+        self.app.vars['field_subtitle'].set('Final de temporada')
+        self.app.vars['stadium'].set('Mannfield')
+        self.app.change_stadium()
+        profile=self.app.profile
+        self.assertEqual(field.project(profile)['variables']['torneo'], 'Liga especial')
+        self.assertEqual(field.project(profile)['variables']['ronda'], 'Final de temporada')
+        after=clip_keys(profile, 'renderer', 'field-renderer')
+        self.assertNotEqual(before['field'],after['field'])
+        self.assertEqual({k:v for k,v in before.items() if k!='field'}, {k:v for k,v in after.items() if k!='field'})
+        self.app.vars['victory_header'].set('Campeones de liga')
+        self.app.change_victory_header()
+        victory=clip_keys(self.app.profile, 'renderer', 'field-renderer')
+        self.assertEqual(victory['field'],after['field'])
+        self.assertEqual(victory['pre'],after['pre'])
+        self.assertNotEqual(victory['victory0'],after['victory0'])
+        self.assertNotEqual(victory['victory1'],after['victory1'])
 
     def test_marker_options_update_the_shared_output(self):
         marker = self.app.marker
@@ -350,18 +410,68 @@ class DesktopIntegrationTests(unittest.TestCase):
         marker.vars['scale'].set('120')
         marker.vars['show_players'].set(False)
         marker.panel_color_vars['boost0'].set('Equipo A')
-        marker.panel_vars['boost'][0].set('1500')
-        marker.css.insert('1.0', '.name {color:red}')
+        marker.vars['stats_style'].set('Barra compacta')
+        marker.sponsor_vars['rotation1'][0].set('Patrocinador de prueba')
         self.assertTrue(marker.apply())
         config = self.app.store.snapshot()['config']
         self.assertEqual(config['font'], 'Impact')
         self.assertFalse(config['show_players'])
         self.assertEqual(config['panel_colors']['boost0'], 'pink')
-        self.assertEqual(config['panels']['boost'][0], 1500)
-        self.assertIn('color:red', config['custom_css'])
+        self.assertEqual(config['stats_style'], 'Barra compacta')
+        self.assertEqual(config['sponsors']['rotation1']['name'], 'Patrocinador de prueba')
+        self.assertEqual([marker.design_tabs.tab(t, 'text') for t in marker.design_tabs.tabs()],
+                         ['Ajustes', 'Elementos', 'Diseño', 'Cámaras', 'Publicidad'])
         self.assertEqual(config['teams'][0]['short'], 'T0')
         self.connection.assert_called_once()
         self.connection.return_value.connect.assert_called_once()
+
+    def test_marker_uses_setup_profile_without_its_own_profile_buttons(self):
+        def buttons(widget):
+            return [child for child in widget.winfo_children() if child.winfo_class() == 'TButton'] + [b for child in widget.winfo_children() for b in buttons(child)]
+        labels = [str(button['text']) for button in buttons(self.app.marker.design_tabs.master)]
+        self.assertNotIn('Guardar perfil…', labels)
+        self.assertNotIn('Cargar perfil…', labels)
+        profile = copy.deepcopy(self.app.profile)
+        profile['teams'][0].update(name='Nuevo club', short='NCL', color='#123456')
+        filename = Path(self.temp.name)/'equipos.json'
+        filename.write_text(json.dumps(profile), encoding='utf-8')
+        with patch('app.filedialog.askopenfilename', return_value=str(filename)):
+            self.app.load()
+        self.app.configure()
+        config = self.app.store.config
+        self.assertEqual(config['teams'][0]['name'], 'Nuevo club')
+        self.assertEqual(config['teams'][0]['short'], 'NCL')
+        self.assertTrue(config['teams'][0]['logo'].startswith('data:image/'))
+        self.assertEqual(config['colors']['pink'], '#123456')
+        self.assertEqual(self.app.marker.team_vars[0]['name'].get(), 'Nuevo club')
+
+    def test_prematch_picker_is_visible_and_applies_independently(self):
+        panel = self.app.prematch_panel
+        notebook = panel.prematch_notebook
+        self.assertEqual(notebook.tab(notebook.select(), 'text'), 'Datos a mostrar')
+        before = list(self.app.store.config['metrics'])
+        chosen = self.app.store.config['pre_metrics']
+        removed = chosen[0]
+        panel.pre_metric_vars[removed].set(False)
+        panel.toggle_pre_metric(removed)
+        self.assertNotIn(removed, self.app.store.config['pre_metrics'])
+        self.assertEqual(self.app.store.config['metrics'], before)
+        self.assertEqual(json.loads(panel.path.read_text('utf-8'))['pre_metrics'], self.app.store.config['pre_metrics'])
+        order = list(self.app.store.config['pre_metrics'])
+        panel.pre_metric_order.selection_set(0)
+        panel.move_pre_metric(1)
+        self.assertEqual(self.app.store.config['pre_metrics'][:2], order[1::-1])
+        # Restore default six and reject adding a seventh through the picker.
+        panel.restore({'pre_metrics': ['Goals','Assists','Shots','Saves','Wins','Losses']})
+        extra = 'Ranking'
+        panel.pre_metric_vars[extra].set(True)
+        panel.toggle_pre_metric(extra)
+        self.assertEqual(len(self.app.store.config['pre_metrics']), 6)
+        self.assertNotIn(extra, self.app.store.config['pre_metrics'])
+        panel.restore({'pre_metrics': ['Goals']})
+        panel.pre_metric_vars['Goals'].set(False)
+        panel.toggle_pre_metric('Goals')
+        self.assertEqual(self.app.store.config['pre_metrics'], ['Goals'])
 
     def test_completed_series_returns_to_empty_setup_once(self):
         app = self.app

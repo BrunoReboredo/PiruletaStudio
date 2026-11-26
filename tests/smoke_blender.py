@@ -13,9 +13,9 @@ p = defaults()
 engine = 'CYCLES' if '--cycles' in sys.argv else 'EEVEE'
 for i, team in enumerate(p['teams']):
     team.update(name='Equipo '+str(i+1), short='E'+str(i+1),
-                logo=str(ROOT/'vendor/overlay/assets/torneo.png'), car='Dominus' if i == 0 else 'Fennec')
+                logo=str(ROOT/'vendor/overlay/assets/torneo.png'), car=('Octane' if '--octane' in sys.argv else 'Dominus') if i == 0 else 'Fennec')
 for winner in ('A',):
-    folder = ROOT/('data/smoke_085_'+engine)/winner
+    folder = ROOT/('data/smoke_142_'+('octane_' if '--octane' in sys.argv else '')+engine)/winner
     folder.mkdir(parents=True, exist_ok=True)
     config = dict(template=str(ROOT/'vendor/animations/Plantilla.blend'), output=str(folder),
                   winner=winner, victory_header=p['event'], video=True, resolution=100 if engine=='EEVEE' else 10,

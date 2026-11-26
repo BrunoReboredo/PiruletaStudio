@@ -89,11 +89,10 @@ class PrematchState:
 PRE_KEYS = ('prematch_enabled', 'pre_metrics', 'pre_team_mode', 'database')
 
 def normalize_prematch(raw):
-    from .data_sources import DB_DEFAULT, PRE_CATALOG, PRE_DEFAULT
+    from .data_sources import DB_DEFAULT, PRE_CATALOG, PRE_DEFAULT, normalize_pre_metrics
     metrics = raw.get('pre_metrics', PRE_DEFAULT)
     keys = {metric['key'] for metric in PRE_CATALOG}
-    if not isinstance(metrics, list) or not 1 <= len(metrics) <= 6 or any(not isinstance(key, str) or key not in keys for key in metrics) or len(set(metrics)) != len(metrics):
-        raise ValueError('Elige entre 1 y 6 estadísticas diferentes para el prepartido.')
+    metrics = normalize_pre_metrics(metrics)
     database = raw.get('database', {})
     if not isinstance(database, dict):
         raise ValueError('La conexión de datos debe ser un objeto.')

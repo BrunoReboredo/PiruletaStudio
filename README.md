@@ -1,12 +1,26 @@
 # Piruleta Studio
 
+Versión actual: **0.8.7** · 27 de noviembre de 2026.
+
+### Novedades de la versión 0.8.7
+
+- Integración de Overlay: publicidad rotativa y por jugada, goleador/asistente en repetición, diseño Compacto, estilos de estadísticas y organización actualizada de controles.
+- Modelos y ajustes visuales actuales de Animations: faros, suelo y referencias; sin modo Pausa ni editor visual de Campo.
+- Nuevas métricas de turbo y demoliciones con recogida durante el partido.
+- Prepartido con las 20 métricas acordadas, máximo seis, orden configurable, selección automática, MMR medio y compatibilidad con perfiles anteriores. Líneas de los escudos extendidas hasta los datos.
+- Marcador sincronizado con la primera pestaña; Aplicar cambios arriba a la derecha y retirada de sus botones de perfiles. Textos iniciales vacíos y formato obligatorio sin selección inicial.
+- Campo con elección de estadio y dos textos independientes; texto de victoria configurable. Controles de emisión de animaciones al principio del apartado.
+- Casillas unificadas en Elementos, Prepartido y Postpartido, con resaltado reducido.
+- Launcher principal unificado en `portable/Piruleta Studio/Piruleta Studio.exe`, documentación, créditos y pruebas actualizados.
+
+
 Aplicación de escritorio para Windows que reúne Animaciones, Overlay y Estadísticas con un estado compartido, una conexión TCP a Rocket League y control de escenas de OBS Studio.
 
 ## Abrir
 
-La actualización de esta entrega está en **portable/Piruleta Studio 0.8.6/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado. Las compilaciones de desarrollo con `build.ps1` se crean en `portable/Piruleta Studio/`.
+La actualización de esta entrega está en **portable/Piruleta Studio/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado. Las compilaciones de desarrollo con `build.ps1` se crean en `portable/Piruleta Studio/`.
 
-Para ejecutar el código fuente, con Python 3.11 o posterior (incluido Tkinter), abre **Abrir Piruleta Studio.cmd**. No necesita paquetes de pip. También puedes ejecutar `python app.py` desde esta carpeta.
+Para ejecutar el código fuente, con Python 3.11 o posterior (incluido Tkinter), abre **Abrir Piruleta Studio.cmd**. Instala las dependencias con `python -m pip install -r requirements.txt`. También puedes ejecutar `python app.py` desde esta carpeta.
 
 Puedes generar los vídeos con **Blender 4.4 o posterior**, o cargar tus propios vídeos sin instalar Blender. Para conectar OBS basta con una única URL de fuente de navegador; no necesita WebSocket ni contraseña. El control de escenas por WebSocket se conserva como opción adicional.
 
@@ -14,7 +28,7 @@ Puedes generar los vídeos con **Blender 4.4 o posterior**, o cargar tus propios
 
 1. Introduce nombre, abreviatura, logo PNG/JPG de hasta 4 MB, color y coche de cada equipo. Equipo A corresponde al lado azul del juego y B al naranja.
 2. Opcionalmente selecciona una calcomanía ZIP o imagen. **Solo Octane, Fennec y Dominus.** Los BodyID del paquete tienen prioridad sobre el nombre de archivo. El coche se selecciona al identificarlo; se rechazan modelos incompatibles. Una imagen sin identificación necesita confirmación manual de compatibilidad; no se puede deducir su mapa UV con certeza y no se convierte entre coches.
-3. Elige el BO y pulsa **Continuar al panel**. Se valida y comparte la identidad con todos los elementos. Volver a continuar desde Datos configura una nueva serie y reinicia el resultado; no modifica las tres apps de origen.
+3. Pulsa **Continuar al panel** y elige el BO en **Marcador → Ajustes** antes de iniciar la serie. Se valida y comparte la identidad con todos los elementos. Volver a continuar desde Datos configura una nueva serie y reinicia el resultado; no modifica las tres apps de origen.
 4. En **Panel de control → Blender y animaciones**, elige cómo preparar los cuatro vídeos: selecciona **EEVEE** (rápido, predeterminado) o **CYCLES** (calidad), indica Blender y la carpeta de salida y pulsa **Preparar vídeos · generar solo los que faltan**, o selecciona tus cuatro MP4 y pulsa **Usar estos vídeos**. Se reutilizan los vídeos coincidentes de la biblioteca. Si los cuatro ya están guardados se recuperan al continuar desde Datos y se habilita Iniciar serie sin renderizar. Se lee la duración real de cada vídeo. Los renders nuevos pueden tardar según el ordenador; puedes cancelar y consultar el registro junto a los archivos parciales.
 5. Pulsa **Copiar URL para OBS**. En tu escena de OBS añade una **Fuente de navegador**, pega la dirección y establece **1920 × 1080**. Desactiva las opciones de cerrar la fuente cuando no esté visible y actualizarla al activarse para conservar la precarga de los vídeos.
 6. Coloca esa fuente **encima de la captura de Rocket League**. Puedes mantener la misma escena de OBS durante toda la serie: la URL muestra prepartido, marcador, victoria, estadísticas y cierre automáticamente. Durante el partido el marcador es transparente; las animaciones y las estadísticas ocultan el juego. No necesitas otras fuentes ni contraseña.
@@ -46,16 +60,16 @@ Las estadísticas se congelan al finalizar el partido; salir al menú o comenzar
 
 Reúne todas las opciones de la aplicación independiente Overlay, dentro de Studio y con una sola conexión al juego:
 
-- **Textos:** torneo, ronda, número de partido, nombres, escudos y cambio de equipos de lado.
-- **Diseño:** colores, estilo angular/redondeado/clásico, tipografía, escala, opacidad y posición del marcador.
-- **Fondos:** vínculos de los fondos del turbo y de las tarjetas a la paleta del marcador.
-- **Elementos:** escudos, jugadores, estadísticas y turbo del jugador observado, marca, avisos y conteo automático de victorias.
-- **Posiciones:** coordenadas y escala de jugadores A/B, tarjeta del jugador observado, turbo, marca y avisos.
-- **CSS libre** y esquema en directo. La copia de URL y la vista del programa están en la cabecera común del panel; no se repiten dentro de Marcador.
-- **Control del partido:** BO, goles recibidos del juego, victorias de serie con botones +/− y reinicio de serie. Guardar y cargar perfiles del marcador, incluidos los de la app independiente.
-- Puerto de la Stats API y reconexión. Los goles, reloj y prórroga se reciben automáticamente del juego.
+- **Ajustes:** BO, textos de cabecera y ronda, nombres y escudos, intercambio de equipos y victorias de serie con botones +/−. Los datos de los equipos se guardan y cargan desde la primera pestaña.
+- **Elementos:** escudos, jugadores, estadísticas y turbo del jugador observado, acciones, repeticiones, cortina de gol, cámaras, publicidad y conteo automático de victorias. Estadísticas en Rectángulo o Barra compacta.
+- **Diseño:** colores por hexadecimal, angular/rounded/classic/RCK/Compacto, tipografía, escala y vínculos de fondos a la paleta. Los diseños mantienen sus propios ajustes. Fondos está dentro de Diseño.
+- **Cámaras:** hasta ocho enlaces de visualización VDO.Ninja / OBS Ninja asociados a nombres de jugadores.
+- **Publicidad:** de dos a ocho rotativos, intervalo y espacios independientes para repetición y prórroga, con nombre y/o logo.
+- Puerto de la Stats API, reconexión y configuración del INI del juego con copia de seguridad. Los goles, reloj y prórroga se reciben automáticamente del juego.
 
-Los colores y casillas se aplican al instante; usa **Aplicar diseño** para textos, posiciones y CSS. **Cambiar equipos de lado** intercambia identidades, colores y victorias; mantiene asociados los vídeos de victoria a su equipo original. La telemetría sigue correspondiendo a los lados azul/naranja del juego.
+Las casillas se aplican al instante; usa **Aplicar cambios** para textos, colores hexadecimales y publicidad. Se han retirado las pestañas Posiciones y CSS libre y los controles de opacidad y posición. Los perfiles anteriores conservan sus valores. La copia de URL y la vista del programa permanecen en la cabecera común del panel. Los botones de guardar y cargar perfil del marcador se han retirado.
+
+**Cambiar equipos de lado** intercambia identidades, colores y victorias; mantiene asociados los vídeos de victoria a su equipo original. La telemetría sigue correspondiendo a los lados azul/naranja del juego.
 
 El diseño del marcador no vuelve a generar las animaciones. Los cambios de nombre/escudo del marcador son independientes de los textos y recursos de los vídeos ya preparados; para cambiar estos últimos, configura la identidad en Datos y genera o carga los nuevos vídeos.
 
@@ -209,7 +223,7 @@ La pestaña Cámaras del marcador contiene las opciones Cámara estadísticas y 
 - Cámaras a todo ancho y fondo transparente, conservando la franja del nombre y turbo. En RCK son rectangulares con cabeceras inclinadas.
 - Una única instancia de Piruleta Studio en Windows, tanto desde el launcher como desde el ejecutable.
 
-Abre `Abrir Piruleta Studio.cmd` para usar la 0.8.6. Los enlaces OBS Ninja / VDO.Ninja y los modos de cámara se guardan en los perfiles.
+Abre `Abrir Piruleta Studio.cmd` para usar la 0.8.7. Los enlaces OBS Ninja / VDO.Ninja y los modos de cámara se guardan en los perfiles.
 
 
 ## Versión 0.8.5
@@ -248,4 +262,62 @@ Marcador → Elementos incorpora Iconos de acciones. Los eventos de gol, asisten
 - Prepartido añade un único botón Mostrar prepartido / Ocultar prepartido. Permite mostrar la previa durante la serie, sin duración fija. Ocultarla devuelve la escena que corresponde al flujo de la serie. Las señales de los partidos y el orden de victoria se siguen procesando mientras está visible.
 - La previa automática durante la preparación conserva su funcionamiento. Si se oculta manualmente, permanece oculta hasta volver a mostrarla. Al elegir Campo o Coches para iniciar la serie, se retira la previa.
 
-Cierra Studio y abre `Abrir Piruleta Studio.cmd` para ejecutar la 0.8.6. La URL de OBS sirve las nuevas pantallas.
+Cierra Studio y abre `Abrir Piruleta Studio.cmd` para ejecutar la 0.8.7. La URL de OBS sirve las nuevas pantallas.
+
+
+## Integración de componentes · 25 de noviembre de 2026
+
+### Overlay actual
+
+- Publicidad con tres espacios rotativos iniciales, ampliables entre dos y ocho, intervalo de 3 a 60 segundos y patrocinadores independientes de repetición y prórroga. Cada espacio admite nombre, logo PNG/JPG de hasta 4 MB o ambos. Las filas vacías se ocultan. Incluye vistas previas de ambas jugadas e imagen de ejemplo `vendor/overlay/assets/patrocinate-aqui.png`.
+- El patrocinio de prórroga aparece únicamente durante la primera cuenta atrás de prórroga; se retira al comenzar a jugar y oculta temporalmente las estadísticas y el turbo inferior. El patrocinio de repetición utiliza el color del equipo goleador. La publicidad respeta la visibilidad del juego en la URL única de OBS.
+- Repeticiones con goleador, asistente e iconos; sin asistencia se centra el goleador. La velocidad sigue leyéndose directamente en km/h.
+- Pestañas Ajustes, Elementos, Diseño, Cámaras y Publicidad. Elementos agrupa General, Cámaras y Publicidad. Fondos queda integrado en Diseño; se retiran los controles de CSS libre, posiciones y opacidad. Los perfiles anteriores conservan esos valores.
+- Estadísticas del jugador en Rectángulo o Barra compacta; diseño Compacto con su propia paleta y posiciones, independiente de los diseños habituales y RCK. Turbos laterales al borde, estadísticas abajo a la izquierda y turbo inferior con margen de 12 píxeles.
+- Los colores siguen admitiendo valores hexadecimales y solo afectan al marcador y las estadísticas. Las barras de victorias mantienen la alineación exterior con los escudos.
+- Configurar conexión al juego permite elegir la instalación de Rocket League y activar la Stats API, conservando una copia de seguridad del INI. Se mantiene una sola conexión para todas las gráficas; reinicia el juego si modificas su configuración.
+
+### Animations 1.4.2
+
+- Faros más suaves y orientados hacia el suelo; cuatro lentes del Octane alineadas, luces inferiores pequeñas y eliminación de puntos blancos flotantes. Modelos actualizados.
+- Suelo inferior #1C1A1A con iluminación tenue, conservando aros y líneas LED.
+- Referencias de Coches y Victoria disponibles en Blender y animaciones antes de generar vídeos.
+- Se conservan los cuatro MP4, Campo rápido, sus tiempos y la biblioteca. Los cambios visuales requieren volver a preparar Coches y las dos victorias; la firma del generador impide reutilizar por error los vídeos del diseño anterior. Campo puede reutilizarse. Los vídeos cargados manualmente conservan su aspecto original.
+- No se incorpora el modo Pausa ni el editor visual de Campo.
+
+### Métricas de Postpartido
+
+Añadidas Turbo recogido, Tiempo usando turbo (s), Tiempo sin turbo (s), Demoliciones hechas y Demoliciones recibidas. Se mantiene el máximo de seis métricas seleccionadas.
+
+El turbo recogido suma `BoostAmount` de los eventos `BoostPickup`; los tiempos se calculan a partir de la telemetría del coche durante el juego activo, sin sumar pausas, repeticiones, cuentas atrás ni interrupciones largas de conexión. Las demoliciones recibidas se registran con los eventos de demolición; para las realizadas se combinan el contador del juego y los eventos sin duplicarlos. El resultado final conserva las métricas aunque empiece otro partido; el siguiente comienza con acumuladores nuevos. Necesitan que la API del juego envíe los eventos y datos correspondientes.
+
+## MMR medio oficial en Prepartido
+
+En **Prepartido → Estadísticas de serie y torneo** puedes seleccionar **MMR medio**, dentro del límite de seis filas. Conecta o actualiza la BBDD para detectar `mmr_medio` o `MMRAvg` (también se admiten `mmr_media` y `AverageMMR`). Usa el valor de equipo recibido, sin recalcularlo a partir de todos los jugadores.
+
+En Bigness corresponde a **Media total del equipo (3 "mejores")**, publicada en **GOLD DIVISION S4** y **SILVER DIVISION S4**. La columna está disponible tanto en `equipos` como en `silver_equipos`, y las vistas de equipos la exponen como `MMRAvg`. Tu selección actual de estadísticas se conserva.
+
+
+### Equipos y selección de Prepartido
+
+El marcador toma nombres, abreviaturas, escudos y colores de **Datos de los equipos** al pulsar **Continuar al panel**. Guarda o carga esos datos desde la primera pestaña; se han retirado los botones de guardar/cargar perfil del marcador. Sus ajustes en directo siguen disponibles.
+
+En **Estadísticas → Prepartido → Datos a mostrar** aparece directamente el selector de métricas, con casillas, orden y botones Subir/Bajar. Admite entre una y seis y aplica automáticamente la selección y el orden, sin modificar Postpartido. La fuente, las columnas y los equipos de la base de datos se configuran en la pestaña **Conexión y datos**.
+
+Elementos, Prepartido y Postpartido comparten las mismas casillas con marca de verificación. El resaltado al pasar el ratón conserva el comportamiento de Elementos, con la intensidad reducida a la mitad sobre el fondo del panel.
+
+
+## Selector limitado de Prepartido
+
+Prepartido permite elegir únicamente Goles, Asistencias, Tiros, Salvadas, Victorias, Derrotas, Diferencia de goles, Porcentaje de goles, Puesto, Goles por partido, Asistencias por partido, Tiros por partido, Salvadas por partido, Puntos, Series jugadas, Series ganadas, Series perdidas, Diferencia de serie, Goles en contra y MMR medio. Máximo seis seleccionadas y ordenables. Partidos ganados se identifica como Series ganadas y no aparece duplicado.
+
+Porcentaje de goles se obtiene de su columna en la fuente y no se sustituye por el porcentaje de victorias. Si no hay medias por partido, se calculan con los totales y Partidos jugados; este último se puede asignar como columna auxiliar. Se calculan las diferencias de goles y de series cuando faltan y están disponibles los respectivos totales. Los perfiles anteriores conservan la selección compatible; Goles a favor pasa a Goles y Puntos a Puntos de clasificación internamente. Si ninguna métrica anterior es compatible, se usa la selección inicial. El catálogo de Postpartido no cambia.
+
+Modelos de coches de Animations sincronizados con los ajustes del 26 de noviembre de 2026. La firma de la biblioteca cambia para Coches y las dos victorias; vuelve a prepararlos para ver los modelos nuevos. Campo conserva sus vídeos guardados.
+
+
+## Controles de equipos y animaciones
+
+El marcador se sincroniza con nombre, abreviatura, logo y color de la primera pestaña mientras preparas la serie. Durante una serie iniciada, editar un borrador no cambia sus equipos en directo. Aplicar cambios está arriba a la derecha del apartado Marcador. Texto de arriba y Texto de abajo comienzan vacíos; el formato comienza sin seleccionar y debe elegirse antes de Iniciar serie.
+
+Mostrar animaciones en la emisión está al principio de Blender y animaciones. En la generación se puede elegir Champions Field, Mannfield o Estadio DFH y editar los dos textos de Campo (texto inicial y segundo texto), además del Texto de victoria. Los textos de Campo y Victoria son independientes de las cabeceras del marcador. Cambiar Campo solo requiere preparar ese vídeo; cambiar el texto de victoria solo requiere las dos victorias. Los perfiles guardan estas opciones y los antiguos conservan sus textos anteriores.

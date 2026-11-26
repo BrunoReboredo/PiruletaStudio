@@ -1,4 +1,5 @@
 """Piruleta - Overlay. Python 3.11+, standard library only."""
+import base64
 import copy
 import json
 import os
@@ -64,25 +65,34 @@ def swap_team_sides(config):
     return swapped
 
 
+ROTATION_SLOTS = ('rotation1', 'rotation2', 'rotation3')
+MIN_ROTATING_SPONSORS = 2
+MAX_ROTATING_SPONSORS = 8
+SPONSOR_SLOTS = (*ROTATION_SLOTS, 'overtime', 'replay')
+SPONSOR_IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg'}
+
+
 DEFAULT = {
     **normalize_prematch({}),
-    'metrics': DEFAULT_METRICS, 'mvp_delay': 3.0,
-    'event': 'TORNEO PIRULETA', 'round': 'GRAN FINAL', 'game': 1, 'bestof': 5,
-    'teams': [{'name': 'PINK CANDY', 'logo': '', 'wins': 0},
-              {'name': 'GOLDEN POP', 'logo': '', 'wins': 0}],
+    'game': 1, 'metrics': DEFAULT_METRICS, 'mvp_delay': 3.0,
+    'sponsor_interval': 8, 'sponsor_rotation_count': 3,
+    'show_sponsor_rotation': True, 'show_sponsor_replay': True, 'show_sponsor_overtime': True,
+    'sponsors': {slot: {'name': '', 'logo': ''} for slot in SPONSOR_SLOTS},
+    'event': '', 'round': '', 'bestof': 5, 'format_selected': False,
+    'teams': [{'name': 'PINK CANDY', 'logo': '', 'short': '', 'wins': 0},
+              {'name': 'GOLDEN POP', 'logo': '', 'short': '', 'wins': 0}],
     'colors': {'pink': '#fa54b7', 'coral': '#ff8875', 'yellow': '#ffd14c',
                'dark': '#181426', 'text': '#ffffff'},
-    'show_logos': True, 'show_players': True, 'show_stats': True,
-    'show_boost': True, 'show_events': True, 'show_player_actions': True, 'show_goal_replay': True,
+    'show_logos': True, 'show_players': True, 'show_stats': True, 'stats_style': 'Rectángulo',
+    'show_boost': True, 'show_player_actions': True, 'show_events': True, 'show_goal_replay': True,
     'show_stats_camera': False, 'show_players_cameras': False, 'auto_replay_cameras': False, 'cameras': [],
     'design': 'rounded', 'font': 'Verdana', 'scale': 100, 'opacity': 100,
     'x': 360, 'y': 0, 'auto_series': True, 'custom_css': '', 'api_port': 49123,
-    'scoreboard_gradient': True,
-    'goal_style': 'Torneo Piruleta', 'design_presets': {}, 'rck_layout_revision': 2,
+    'scoreboard_gradient': True, 'goal_style': 'Torneo Piruleta', 'design_presets': {}, 'rck_layout_revision': 2, 'layout_defaults_revision': 1,
     'panel_colors': {'boost0': 'pink', 'boost1': 'yellow', 'stats0': 'pink', 'stats1': 'yellow',
-                     'players0': 'dark', 'players1': 'dark', 'boost': 'dark', 'stats': 'dark'},
-    'panels': {'players0': [24, 180, 100], 'players1': [1601, 180, 100],
-               'focus': [36, 880, 100], 'boost': [1695, 860, 120],
+                     'players0': 'dark', 'players1': 'dark'},
+    'panels': {'players0': [0, 180, 100], 'players1': [1635, 180, 100],
+               'focus': [0, 1030, 100], 'boost': [1695, 800, 120],
                'banner': [460, 370, 100]},
 }
 
@@ -90,10 +100,20 @@ DEFAULT = {
 DESIGN_FIELDS = ('colors', 'panels', 'panel_colors', 'x', 'y', 'scale')
 
 
+MINIMAL_DESIGN = 'Compacto'
+LEGACY_MINIMAL_DESIGN = 'Minimalista 0.1'
+DESIGNS = ('angular', 'rounded', 'classic', 'RCK', MINIMAL_DESIGN)
+DESIGN_GROUPS = ('standard', 'RCK', MINIMAL_DESIGN)
+
+
+def design_group(design):
+    return design if design in DESIGN_GROUPS else 'standard'
+
+
 def switch_design(raw, previous):
-    """Keep the regular layout and RCK layout independent across style changes."""
-    old_group = 'RCK' if previous == 'RCK' else 'standard'
-    new_group = 'RCK' if raw['design'] == 'RCK' else 'standard'
+    """Keep independent positions for standard, RCK and minimalist layouts."""
+    old_group = design_group(previous)
+    new_group = design_group(raw['design'])
     if old_group == new_group:
         return raw
     raw = copy.deepcopy(raw)
@@ -105,9 +125,15 @@ def switch_design(raw, previous):
         if new_group == 'RCK':
             incoming['colors'].update(pink='#BEB4E6', yellow='#99C6DA', coral='#d9e0eb', dark='#04174A', text='#ffffff')
             incoming.update(x=500, y=0, scale=100)
-            incoming['panels'].update(players0=[24, 190, 100], players1=[1601, 190, 100],
-                                      focus=[36, 925, 100], boost=[1695, 860, 120])
+            incoming['panels'].update(players0=[0, 190, 100], players1=[1620, 190, 100],
+                                      focus=[0, 1030, 100], boost=[1695, 800, 120])
             incoming['panel_colors'].update(players0='dark', players1='dark', stats0='pink', stats1='yellow', boost0='dark', boost1='dark')
+        elif new_group == MINIMAL_DESIGN:
+            incoming.update(x=640, y=22, scale=100)
+            incoming['colors'].update(pink='#ffffff', yellow='#a8a8a8', coral='#525252',
+                                      dark='#101010', text='#ffffff')
+            incoming['panels'].update(players0=[24, 44, 100], players1=[1616, 44, 100],
+                                      focus=[24, 995, 100], boost=[1774, 930, 100])
     raw.update(incoming)
     return raw
 
@@ -128,37 +154,69 @@ def normalize_camera_url(value):
     return url._replace(query=urlencode(parameters), fragment='').geturl()
 
 
+STATS_STYLES = ('Rectángulo', 'Barra compacta')
+
+
 def normalize_config(raw):
     """Validate profiles before they reach widgets or the overlay."""
     if not isinstance(raw, dict):
         raise ValueError('El perfil debe ser un objeto JSON.')
     c = copy.deepcopy(DEFAULT)
     c.update(normalize_prematch(raw))
+    c['format_selected'] = bool(raw.get('format_selected', 'bestof' in raw))
     c['metrics'] = normalize_metrics(raw.get('metrics', DEFAULT_METRICS))
-    delay = float(raw.get('mvp_delay',3))
+    delay = float(raw.get('mvp_delay', 3))
     if not .5 <= delay <= 30:
         raise ValueError('La espera tras MVP debe estar entre 0,5 y 30 segundos.')
     c['mvp_delay'] = delay
+    c['game'] = min(c['bestof'], max(1, int(raw.get('game', 1))))
     for key in ('event', 'round', 'font'):
         if key in raw:
             c[key] = str(raw[key])[:120]
-    for key, lo, hi in [('game', 1, 99), ('bestof', 1, 15), ('scale', 50, 150),
+    for key, lo, hi in [('bestof', 1, 15), ('scale', 50, 150),
                         ('opacity', 10, 100), ('x', 0, 1900), ('y', 0, 1000), ('api_port', 1, 65535)]:
         c[key] = max(lo, min(hi, int(raw.get(key, c[key]))))
     if c['bestof'] not in SERIES_FORMATS:
         raise ValueError('Elige BO1, BO2, BO3, BO4, BO5 o BO7.')
-    c['game'] = min(c['game'], c['bestof'])
     for key in c:
         if key.startswith('show_') or key in ('auto_series', 'auto_replay_cameras'):
             c[key] = bool(raw.get(key, c[key]))
     if c['show_stats_camera'] and c['show_players_cameras']:
         c['show_players_cameras'] = False
-    if raw.get('design') in ('angular', 'rounded', 'classic', 'RCK'):
-        c['design'] = raw['design']
+    design = raw.get('design')
+    if design == LEGACY_MINIMAL_DESIGN:
+        design = MINIMAL_DESIGN
+    if design in DESIGNS:
+        c['design'] = design
     if raw.get('goal_style') == 'Original':
         c['goal_style'] = 'Torneo Piruleta'
     if raw.get('goal_style') in ('Torneo Piruleta', 'Bigness League', 'RCS', 'RCK'):
         c['goal_style'] = raw['goal_style']
+    if raw.get('stats_style') in STATS_STYLES:
+        c['stats_style'] = raw['stats_style']
+    elif raw.get('stats_style') == 'Actual':
+        c['stats_style'] = 'Rectángulo'
+    c['sponsor_interval'] = max(3, min(60, int(raw.get('sponsor_interval', c['sponsor_interval']))))
+    sponsors = raw.get('sponsors')
+    occupied = [int(slot[8:]) for slot, value in sponsors.items()
+                if isinstance(slot, str) and re.fullmatch(r'rotation[1-9][0-9]*', slot)
+                and int(slot[8:]) <= MAX_ROTATING_SPONSORS and isinstance(value, dict)
+                and (value.get('name') or value.get('logo'))] if isinstance(sponsors, dict) else []
+    count = max(MIN_ROTATING_SPONSORS, min(MAX_ROTATING_SPONSORS, int(raw.get('sponsor_rotation_count', 3))), *occupied)
+    c['sponsor_rotation_count'] = count
+    c['sponsors'] = {slot: {'name': '', 'logo': ''}
+                     for slot in (*[f'rotation{i}' for i in range(1, count+1)], 'overtime', 'replay')}
+    if isinstance(sponsors, dict):
+        for slot in c['sponsors']:
+            sponsor = sponsors.get(slot)
+            if not isinstance(sponsor, dict):
+                continue
+            name = sponsor.get('name', '')
+            logo = sponsor.get('logo', '')
+            c['sponsors'][slot]['name'] = name.strip()[:60] if isinstance(name, str) else ''
+            if (isinstance(logo, str) and len(logo) <= MAX_LOGO_DATA_URL_CHARS
+                    and logo.startswith(('data:image/png;base64,', 'data:image/jpeg;base64,'))):
+                c['sponsors'][slot]['logo'] = logo
     c['scoreboard_gradient'] = bool(raw.get('scoreboard_gradient', True))
     for panel in ('boost', 'stats'):
         legacy = raw.get('panel_colors', {}).get(panel)
@@ -203,12 +261,16 @@ def normalize_config(raw):
         raise ValueError('Las victorias superan los partidos del formato. Reinicia la serie antes de cambiarlo.')
     presets = raw.get('design_presets', {})
     if isinstance(presets, dict):
-        for group in ('standard', 'RCK'):
-            if isinstance(presets.get(group), dict):
+        for group in DESIGN_GROUPS:
+            preset = presets.get(group)
+            if group == MINIMAL_DESIGN and not isinstance(preset, dict):
+                preset = presets.get(LEGACY_MINIMAL_DESIGN)
+            if isinstance(preset, dict):
                 # Normalize cached layouts without recursively copying caches.
-                saved = normalize_config({'design': 'RCK' if group == 'RCK' else 'rounded',
+                saved = normalize_config({'design': 'rounded' if group == 'standard' else group,
                                           'rck_layout_revision': raw.get('rck_layout_revision', 1),
-                                          **{key: presets[group][key] for key in DESIGN_FIELDS if key in presets[group]}})
+                                          'layout_defaults_revision': raw.get('layout_defaults_revision', 0),
+                                          **{key: preset[key] for key in DESIGN_FIELDS if key in preset}})
                 c['design_presets'][group] = {key: copy.deepcopy(saved[key]) for key in DESIGN_FIELDS}
     # Early RCK releases overwrote the regular layout in existing profiles.
     # Recognize the exact shipped preset rather than treating user colors as RCK.
@@ -232,6 +294,27 @@ def normalize_config(raw):
                                   ('boost', [1590, 775, 140], [1695, 860, 120])]:
                 if layout['panels'][key] == old:
                     layout['panels'][key] = new
+    if raw.get('layout_defaults_revision', 0) != 1:
+        layouts = [c] + list(c['design_presets'].values())
+        for layout in layouts:
+            panels = layout['panels']
+            for key, old_values, new_value in [
+                    ('players0', ([24, 180, 100], [24, 190, 100]), None),
+                    ('players1', ([1601, 180, 100], [1601, 190, 100]), None),
+                    ('focus', ([36, 880, 100], [36, 925, 100]), [0, 1030, 100]),
+                    ('boost', ([1695, 860, 120],), [1695, 800, 120])]:
+                if panels[key] in old_values:
+                    if key == 'players0':
+                        panels[key] = [0, panels[key][1], panels[key][2]]
+                    elif key == 'players1':
+                        panels[key] = [1620 if layout.get('colors', {}).get('dark') == '#04174A' else 1635,
+                                       panels[key][1], panels[key][2]]
+                    else:
+                        panels[key] = list(new_value)
+    for layout in [c] + list(c['design_presets'].values()):
+        position = layout['panels']['focus']
+        if position[:2] == [1280, 1030]:
+            layout['panels']['focus'] = [0, 1030, position[2]]
     return c
 
 
@@ -440,14 +523,15 @@ class GameConnection:
                 stop.wait(2)
 
 
-def preview_snapshot(store, replay=False):
+def preview_snapshot(store, replay=False, overtime=False):
     """Example data for preview only; never writes to the live match or connection."""
     snapshot = store.snapshot()
     snapshot['overlay_visible'] = True
     snapshot['goal_replay_active'] = replay
-    snapshot['goal_replay'] = {'name': 'PIRU', 'team': 0, 'speed_kmh': 104} if replay else None
+    snapshot['overtime_remaining'] = 3000 if overtime else 0
+    snapshot['goal_replay'] = {'name': 'PIRU', 'assist_name': 'CANDY', 'team': 0, 'speed_kmh': 104} if replay else None
     snapshot['match'] = {
-        'scores': [2, 1], 'time': 193, 'overtime': False, 'target': 'PIRU', 'banner': '',
+        'scores': [2, 1], 'time': 0 if overtime else 193, 'overtime': overtime, 'target': 'PIRU', 'banner': '',
         'players': [{'Name': name, 'TeamNum': i//3, 'Boost': boost,
                      'Score': 541 if i == 0 else 125+i*32, 'Goals': 2 if i == 0 else i%2,
                      'Shots': 5, 'Assists': 1, 'Saves': 3}
@@ -685,6 +769,115 @@ class App:
         self.connect()
         self.refresh()
 
+    def build_advertising_tab(self, parent):
+        canvas = tk.Canvas(parent, bg='#201b2c', highlightthickness=0, borderwidth=0)
+        scrollbar = ttk.Scrollbar(parent, orient='vertical', command=canvas.yview)
+        scrollbar.pack(side='right', fill='y')
+        canvas.pack(side='left', fill='both', expand=True)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        content = ttk.Frame(canvas)
+        window = canvas.create_window((0, 0), window=content, anchor='nw')
+        canvas.bind('<Configure>', lambda event: canvas.itemconfigure(window, width=event.width))
+        content.bind('<Configure>', lambda event: canvas.configure(scrollregion=canvas.bbox('all')))
+        self.advertising_canvas = canvas
+        ttk.Label(content, text='Patrocinadores rotativos', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(12, 8))
+        self.entry(content, 'Intervalo de rotación (s)', 'sponsor_interval', numeric=(3, 60))
+        self.rotation_fields = ttk.Frame(content)
+        self.rotation_fields.pack(fill='x')
+        sponsor_buttons = ttk.Frame(content)
+        sponsor_buttons.pack(fill='x', pady=(8, 18))
+        self.add_sponsor_button = ttk.Button(sponsor_buttons, text='+ Añadir patrocinador rotativo', command=self.add_rotating_sponsor)
+        self.add_sponsor_button.pack(side='left', padx=(0, 10))
+        self.remove_sponsor_button = ttk.Button(sponsor_buttons, text='− Quitar último patrocinador', command=self.remove_last_sponsor)
+        self.remove_sponsor_button.pack(side='left')
+        ttk.Label(content, text='Patrocinadores de jugadas', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        self.event_sponsor_fields = ttk.Frame(content)
+        self.event_sponsor_fields.pack(fill='x')
+        self.rebuild_sponsor_rows(self.store.config)
+        ttk.Label(content, text='Escribe un nombre, añade un logo o combina ambos. Deja la fila vacía para ocultarla.',
+                  wraplength=650).pack(anchor='w', pady=(12, 8))
+        previews = ttk.Frame(content)
+        previews.pack(anchor='w')
+        ttk.Button(previews, text='Vista previa de prórroga',
+                   command=lambda: self.preview_sponsor('overtime')).pack(side='left', padx=(0, 8))
+        ttk.Button(previews, text='Vista previa de repetición',
+                   command=lambda: self.preview_sponsor('replay')).pack(side='left')
+        self.bind_advertising_scroll(parent)
+
+    def bind_advertising_scroll(self, widget):
+        widget.bind('<MouseWheel>', lambda event: self.advertising_canvas.yview_scroll(-int(event.delta / 120), 'units'))
+        for child in widget.winfo_children():
+            self.bind_advertising_scroll(child)
+
+    def build_sponsor_row(self, parent, slot, label, sponsor):
+        row = ttk.Frame(parent)
+        row.pack(fill='x', pady=2)
+        ttk.Label(row, text=label, width=12).pack(side='left')
+        name = tk.StringVar(value=sponsor.get('name', ''))
+        logo = tk.StringVar(value=sponsor.get('logo', ''))
+        status = tk.StringVar()
+        self.sponsor_vars[slot] = (name, logo)
+        ttk.Entry(row, textvariable=name, width=20).pack(side='left', fill='x', expand=True)
+        ttk.Button(row, textvariable=status, style='Control.TButton',
+                   command=lambda: self.choose_sponsor_logo(logo)).pack(side='left', padx=4)
+        ttk.Button(row, text='Quitar logo', style='Control.TButton', command=lambda: logo.set('')).pack(side='left')
+        def refresh_logo(*_):
+            status.set('Cambiar logo…' if logo.get() else 'Añadir logo…')
+        logo.trace_add('write', refresh_logo)
+        refresh_logo()
+        self.bind_advertising_scroll(row)
+
+    def rebuild_sponsor_rows(self, config):
+        for parent in (self.rotation_fields, self.event_sponsor_fields):
+            for child in parent.winfo_children():
+                child.destroy()
+        self.sponsor_vars = {}
+        self.rotation_count = config['sponsor_rotation_count']
+        for i in range(1, self.rotation_count+1):
+            slot = f'rotation{i}'
+            self.build_sponsor_row(self.rotation_fields, slot, f'Anuncio {i}', config['sponsors'][slot])
+        for slot, title in [('overtime', 'Prórroga'), ('replay', 'Repetición')]:
+            self.build_sponsor_row(self.event_sponsor_fields, slot, title, config['sponsors'][slot])
+        self.add_sponsor_button.configure(state='disabled' if self.rotation_count >= MAX_ROTATING_SPONSORS else 'normal')
+        self.remove_sponsor_button.configure(state='disabled' if self.rotation_count <= MIN_ROTATING_SPONSORS else 'normal')
+
+    def add_rotating_sponsor(self):
+        if self.rotation_count >= MAX_ROTATING_SPONSORS:
+            return
+        self.rotation_count += 1
+        self.build_sponsor_row(self.rotation_fields, f'rotation{self.rotation_count}', f'Anuncio {self.rotation_count}', {})
+        self.add_sponsor_button.configure(state='disabled' if self.rotation_count >= MAX_ROTATING_SPONSORS else 'normal')
+        self.remove_sponsor_button.configure(state='disabled' if self.rotation_count <= MIN_ROTATING_SPONSORS else 'normal')
+
+    def remove_last_sponsor(self):
+        if self.rotation_count <= MIN_ROTATING_SPONSORS:
+            return
+        self.sponsor_vars.pop(f'rotation{self.rotation_count}')
+        self.rotation_fields.winfo_children()[-1].destroy()
+        self.rotation_count -= 1
+        self.add_sponsor_button.configure(state='normal')
+        self.remove_sponsor_button.configure(state='disabled' if self.rotation_count <= MIN_ROTATING_SPONSORS else 'normal')
+
+    def choose_sponsor_logo(self, variable):
+        filename = filedialog.askopenfilename(filetypes=[('Imagen PNG / JPG', '*.png *.jpg *.jpeg')])
+        if not filename:
+            return
+        try:
+            path = Path(filename)
+            mime = SPONSOR_IMAGE_TYPES.get(path.suffix.lower())
+            with path.open('rb') as image:
+                data = image.read(MAX_LOGO_BYTES + 1)
+            signature = b'\x89PNG\r\n\x1a\n' if mime == 'image/png' else b'\xff\xd8\xff'
+            if not mime or not data.startswith(signature) or len(data) > MAX_LOGO_BYTES:
+                raise ValueError('Elige un archivo PNG o JPEG de 4 MB como máximo.')
+            variable.set(f'data:{mime};base64,' + base64.b64encode(data).decode('ascii'))
+        except (OSError, ValueError) as exc:
+            messagebox.showerror('No se pudo cargar el logo', str(exc), parent=self.root)
+
+    def preview_sponsor(self, event):
+        if self.apply():
+            self.open_browser(f'{self.url}?preview=1&{event}=1&v={time.time_ns()}')
+
     def entry(self, parent, title, key, numeric=None, choices=None):
         row = ttk.Frame(parent)
         row.pack(fill='x', pady=4)
@@ -758,10 +951,15 @@ class App:
                     raw[k] = v.get()
                 for i in range(2):
                     raw['teams'][i]['name'] = self.team_vars[i]['name'].get()
-                raw['panels'] = {k: [v.get() for v in values] for k, values in self.panel_vars.items()}
+                if hasattr(self, 'panel_vars'):
+                    raw['panels'] = {k: [v.get() for v in values] for k, values in self.panel_vars.items()}
                 if hasattr(self, 'camera_vars'):
                     raw['cameras'] = [{'name': name.get(), 'url': url.get()} for name, url in self.camera_vars]
-                raw['custom_css'] = self.css.get('1.0', 'end-1c')
+                if hasattr(self, 'css'):
+                    raw['custom_css'] = self.css.get('1.0', 'end-1c')
+                if hasattr(self, 'sponsor_vars'):
+                    raw['sponsor_rotation_count'] = self.rotation_count
+                    raw['sponsors'] = {slot: {'name': name.get(), 'logo': logo.get()} for slot, (name, logo) in self.sponsor_vars.items()}
                 palette_keys = {label: key for key, label in self.palette_labels.items()}
                 raw['panel_colors'] = {key: palette_keys[var.get()] for key, var in self.panel_color_vars.items()}
                 for key, field in getattr(self, 'color_vars', {}).items():
@@ -772,7 +970,7 @@ class App:
                 previous = self.store.config['design']
                 raw = switch_design(raw, previous)
                 self.store.config = normalize_config(raw)
-            if (previous == 'RCK') != (raw['design'] == 'RCK'):
+            if design_group(previous) != design_group(raw['design']):
                 self.sync()
             else:
                 self.draw()
@@ -790,11 +988,14 @@ class App:
             var.set(self.palette_labels[c['panel_colors'][key]])
         for i in range(2):
             self.team_vars[i]['name'].set(c['teams'][i]['name'])
-        for k, values in self.panel_vars.items():
+        for k, values in getattr(self, 'panel_vars', {}).items():
             for j, v in enumerate(values):
                 v.set(c['panels'][k][j])
-        self.css.delete('1.0', 'end')
-        self.css.insert('1.0', c['custom_css'])
+        if hasattr(self, 'css'):
+            self.css.delete('1.0', 'end')
+            self.css.insert('1.0', c['custom_css'])
+        if hasattr(self, 'sponsor_vars'):
+            self.rebuild_sponsor_rows(c)
         self.draw()
 
     def configure_cameras(self):

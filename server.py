@@ -1,3 +1,5 @@
+import base64
+import binascii
 import json
 import mimetypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -10,7 +12,7 @@ ROOT = Path(__file__).resolve().parent
 OVERLAY_ASSETS = ROOT/'vendor/overlay/assets'
 ASSETS = {f'/assets/{name}': OVERLAY_ASSETS/name for name in
           ('torneo.png', 'bigness-league.png', 'rcs.png', 'rck.png', 'montserrat.ttf',
-           'action-goal.png', 'action-assist.png', 'action-save.png', 'action-shot.png', 'action-demo.png')}
+           'patrocinate-aqui.png', 'action-goal.png', 'action-assist.png', 'action-save.png', 'action-shot.png', 'action-demo.png')}
 
 
 def make_server(store, media, port=18767):
@@ -23,6 +25,26 @@ def make_server(store, media, port=18767):
 
         def do_GET(self, head=False):
             route = urlsplit(self.path).path
+            if route.startswith('/sponsor/'):
+                slot = route.removeprefix('/sponsor/')
+                with store.lock:
+                    logo = store.config['sponsors'].get(slot, {}).get('logo', '')
+                header, _, encoded = logo.partition(',')
+                if header not in ('data:image/png;base64', 'data:image/jpeg;base64'):
+                    self.send_error(404)
+                    return
+                try:
+                    data = base64.b64decode(encoded, validate=True)
+                except (ValueError, binascii.Error):
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', header[5:-7])
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
+                if not head:
+                    self.wfile.write(data)
+                return
             if route.startswith('/prematch-logo/'):
                 identity = route.removeprefix('/prematch-logo/')
                 with store.lock:
@@ -39,7 +61,7 @@ def make_server(store, media, port=18767):
                     self.wfile.write(data)
                 return
             if route in ('/state', '/preview-state', '/metrics'):
-                state = preview_snapshot(store, parse_qs(urlsplit(self.path).query).get('replay') == ['1']) if route == '/preview-state' else store.snapshot()
+                state = preview_snapshot(store, parse_qs(urlsplit(self.path).query).get('replay') == ['1'], parse_qs(urlsplit(self.path).query).get('overtime') == ['1']) if route == '/preview-state' else store.snapshot()
                 if route == '/preview-state':
                     state['prematch'] = None
                     if parse_qs(urlsplit(self.path).query).get('prematch') == ['1']:
@@ -57,6 +79,9 @@ def make_server(store, media, port=18767):
                 if route == '/preview-state' and state.get('postmatch'):
                     state['postmatch']['visible'] = True
                 state['media'] = {key: '/media/'+key+'?v='+media.get('version', media['fingerprint']) for key in media.get('files', {})}
+                for slot, sponsor in state['config']['sponsors'].items():
+                    if sponsor['logo']:
+                        sponsor['logo'] = f"/sponsor/{slot}?v={hash(sponsor['logo'])}"
                 data = json.dumps(CATALOG if route == '/metrics' else state, ensure_ascii=False).encode()
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/json; charset=utf-8')

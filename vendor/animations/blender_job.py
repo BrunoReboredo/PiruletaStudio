@@ -682,10 +682,23 @@ def style_arena():
     from mathutils import Vector
     floor = bpy.data.materials.get('ARENA | Suelo satinado')
     if floor and floor.use_nodes:
-        shader = next(n for n in floor.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')
-        shader.inputs['Base Color'].default_value = (.014, .018, .025, 1)
-        shader.inputs['Metallic'].default_value = .2
-        shader.inputs['Roughness'].default_value = .42
+        # Retain the dark floor color with only a faint, matte response to light.
+        floor.diffuse_color = (0.011612245179743885, 0.010329823029626936, 0.010329823029626936, 1)
+        nodes = floor.node_tree.nodes
+        output = next(n for n in nodes if n.type == 'OUTPUT_MATERIAL')
+        dark = nodes.get('SUELO | Negro sin iluminación') or nodes.new('ShaderNodeEmission')
+        dark.name = 'SUELO | Negro sin iluminación'
+        dark.inputs['Color'].default_value = (0.011612245179743885, 0.010329823029626936, 0.010329823029626936, 1)
+        dark.inputs['Strength'].default_value = 1
+        diffuse = nodes.get('SUELO | Luz tenue') or nodes.new('ShaderNodeBsdfDiffuse')
+        diffuse.name = 'SUELO | Luz tenue'
+        diffuse.inputs['Color'].default_value = tuple(v*.04 for v in floor.diffuse_color[:3])+(1,)
+        diffuse.inputs['Roughness'].default_value = 1
+        add = nodes.get('SUELO | Base y faros') or nodes.new('ShaderNodeAddShader')
+        add.name = 'SUELO | Base y faros'
+        floor.node_tree.links.new(dark.outputs[0], add.inputs[0])
+        floor.node_tree.links.new(diffuse.outputs[0], add.inputs[1])
+        floor.node_tree.links.new(add.outputs[0], output.inputs['Surface'])
     for obj in bpy.data.objects:
         if obj.name.startswith(('NOMBRE | Placa', 'Foco visible')):
             enable_object(obj, False)
@@ -755,6 +768,43 @@ def style_arena():
                 obj.location = ring.matrix_world.translation + Vector((2.22*math.cos(angle), 2.22*math.sin(angle), .04))
         if victory:
             decorate_victory(scene)
+
+
+def soften_headlights():
+    """Dim lenses and aim feathered, shadowed beams gently onto the floor."""
+    from mathutils import Quaternion, Vector
+    for obj in bpy.data.objects:
+        if obj.type != 'LIGHT' or not obj.get('rlcs_headlight'):
+            continue
+        light = obj.data
+        light.energy = 15 if 'Octane' in obj.name else 25
+        light.color = (1, .96, .9)
+        light.spot_size = math.radians(52)
+        light.spot_blend = 1
+        light.shadow_soft_size = .18
+        light.use_shadow = True
+        light.specular_factor = .05
+        if 'rlcs_headlight_rotation' not in obj:
+            obj['rlcs_headlight_rotation'] = tuple(obj.rotation_euler.to_quaternion())
+        rotation = Quaternion(obj['rlcs_headlight_rotation']) @ Quaternion((1, 0, 0), math.radians(24))
+        if 'rlcs_headlight_position' not in obj:
+            obj['rlcs_headlight_position'] = tuple(obj.location)
+        forward = Quaternion(obj['rlcs_headlight_rotation']) @ Vector((0, 0, -1))
+        mount_scale = (obj.parent.matrix_world.to_3x3() @ forward).length if obj.parent else 1
+        obj.location = Vector(obj['rlcs_headlight_position']) + forward*(.12/max(mount_scale, .000001))
+        obj.rotation_euler = rotation.to_euler(obj.rotation_mode if obj.rotation_mode in ('XYZ', 'XZY', 'YXZ', 'YZX', 'ZXY', 'ZYX') else 'XYZ')
+    for material in bpy.data.materials:
+        if not material.name.startswith('FAROS |') or not material.use_nodes:
+            continue
+        strength = 1.2 if material.name.startswith('FAROS | Blanco') else 2.0
+        for node in material.node_tree.nodes:
+            if node.type == 'BSDF_PRINCIPLED':
+                node.inputs['Emission Strength'].default_value = strength
+                node.inputs['Roughness'].default_value = .32
+                if not node.inputs['Base Color'].is_linked:
+                    node.inputs['Base Color'].default_value = (.65, .63, .59, 1)
+            elif node.type == 'EMISSION':
+                node.inputs['Strength'].default_value = strength
 
 
 def configure(config, folder):
@@ -855,6 +905,7 @@ def configure(config, folder):
     align_team_graphics()
     fit_victory_graphics()
     style_arena()
+    soften_headlights()
     if not config.get('video'):
         bpy.ops.file.pack_all()
 
