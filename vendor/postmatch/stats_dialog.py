@@ -18,11 +18,13 @@ def build_statistics(app, parent, prematch=False):
     ttk.Label(outer, text='Con menos de seis, las filas se centran. Cada fila conserva sus valores y barras.').pack(anchor='w', pady=8)
     settings = ttk.Frame(outer)
     settings.pack(fill='x', pady=10)
-    mode_labels = {'Totales': 'total', 'Medias por jugador': 'mean', 'Diferencia entre equipos': 'difference', 'Porcentaje por equipo': 'share'}
+    mode_labels = {'Totales': 'total', 'Medias por jugador': 'mean', 'Diferencia entre equipos': 'difference', 'Porcentaje por equipo': 'share', 'No mostrar': 'none'}
     c = app.store.snapshot()['config']
     mode = tk.StringVar(value=next(k for k, v in mode_labels.items() if v == c[mode_key]))
     ttk.Label(settings, text='Comparativa central').pack(side='left', padx=(20, 8))
-    ttk.Combobox(settings, textvariable=mode, values=list(mode_labels), state='readonly', width=26).pack(side='left')
+    mode_selector = ttk.Combobox(settings, textvariable=mode, values=list(mode_labels), state='readonly', width=26)
+    mode_selector.pack(side='left')
+    mode_selector.bind('<<ComboboxSelected>>', lambda event: accept())
     body = ttk.Frame(outer)
     body.pack(fill='both', expand=True)
     left = ttk.Frame(body)
@@ -146,6 +148,8 @@ def build_statistics(app, parent, prematch=False):
         refresh()
 
     if prematch:
+        app.pre_comparison = mode
+        app.pre_comparison_selector = mode_selector
         app.pre_metric_vars = variables
         app.pre_metric_checks = checks
         app.pre_metric_order = selection

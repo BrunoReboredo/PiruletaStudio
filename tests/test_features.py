@@ -383,6 +383,22 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.assertTrue(self.app.store.config['format_selected'])
         self.assertIn(fingerprint(self.app.profile), self.app.profile_fingerprints)
 
+    def test_no_central_comparison_is_independent_and_normalized(self):
+        from vendor.overlay.app import normalize_config
+        self.app.post_comparison.set('No mostrar')
+        self.app.apply_post_comparison()
+        self.assertEqual(self.app.store.config['team_mode'], 'none')
+        self.app.prematch_panel.pre_comparison.set('No mostrar')
+        self.assertTrue(self.app.prematch_panel.apply())
+        self.assertEqual(self.app.store.config['pre_team_mode'], 'none')
+        config = normalize_config(self.app.store.config)
+        self.assertEqual(config['pre_team_mode'], 'none')
+        self.assertEqual(config['team_mode'], 'none')
+        self.app.post_comparison.set('Totales')
+        self.app.apply_post_comparison()
+        self.assertEqual(self.app.store.config['team_mode'], 'total')
+        self.assertEqual(self.app.store.config['pre_team_mode'], 'none')
+
     def test_field_text_and_victory_text_are_independent(self):
         import field
         before=clip_keys(self.app.profile, 'renderer', 'field-renderer')

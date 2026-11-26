@@ -74,7 +74,7 @@ SPONSOR_IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'imag
 
 DEFAULT = {
     **normalize_prematch({}),
-    'game': 1, 'metrics': DEFAULT_METRICS, 'mvp_delay': 3.0,
+    'game': 1, 'metrics': DEFAULT_METRICS, 'mvp_delay': 3.0, 'team_mode': 'total',
     'sponsor_interval': 8, 'sponsor_rotation_count': 3,
     'show_sponsor_rotation': True, 'show_sponsor_replay': True, 'show_sponsor_overtime': True,
     'sponsors': {slot: {'name': '', 'logo': ''} for slot in SPONSOR_SLOTS},
@@ -163,6 +163,8 @@ def normalize_config(raw):
         raise ValueError('El perfil debe ser un objeto JSON.')
     c = copy.deepcopy(DEFAULT)
     c.update(normalize_prematch(raw))
+    mode = raw.get('team_mode', 'total')
+    c['team_mode'] = mode if mode in ('total', 'mean', 'difference', 'share', 'none') else 'total'
     c['format_selected'] = bool(raw.get('format_selected', 'bestof' in raw))
     c['metrics'] = normalize_metrics(raw.get('metrics', DEFAULT_METRICS))
     delay = float(raw.get('mvp_delay', 3))

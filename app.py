@@ -337,6 +337,14 @@ class App:
         row.pack(fill='x', pady=10)
         ttk.Button(row, text='Mostrar hasta que las quite', command=lambda: self.show_statistics(False)).pack(side='left')
         ttk.Button(row, text='Ocultar estadísticas', command=self.store.hide_stats, style='Accent.TButton').pack(side='left', padx=8)
+        comparison = ttk.Frame(box)
+        comparison.pack(fill='x', pady=8)
+        ttk.Label(comparison, text='Comparativa central').pack(side='left', padx=(0, 10))
+        self.comparison_modes = {'Totales': 'total', 'Medias por jugador': 'mean', 'Diferencia entre equipos': 'difference', 'Porcentaje por equipo': 'share', 'No mostrar': 'none'}
+        self.post_comparison = tk.StringVar(value='Totales')
+        self.post_comparison_selector = ttk.Combobox(comparison, textvariable=self.post_comparison, values=list(self.comparison_modes), state='readonly', width=26)
+        self.post_comparison_selector.pack(side='left')
+        self.post_comparison_selector.bind('<<ComboboxSelected>>', self.apply_post_comparison)
         selection = ttk.LabelFrame(parent, text='Estadísticas básicas · máximo 6')
         selection.pack(fill='x', pady=12)
         self.metric_vars = {}
@@ -355,9 +363,16 @@ class App:
         ttk.Label(parent, textvariable=self.stats_summary, wraplength=980, foreground='#ffcf6a').pack(anchor='w', pady=18)
         self.refresh_metric_controls()
 
+    def apply_post_comparison(self, event=None):
+        with self.store.lock:
+            self.store.config['team_mode'] = self.comparison_modes[self.post_comparison.get()]
+
     def refresh_metric_controls(self):
         if not hasattr(self, 'metric_vars'):
             return
+        if hasattr(self, 'post_comparison'):
+            mode = self.store.config.get('team_mode', 'total')
+            self.post_comparison.set(next(k for k,v in self.comparison_modes.items() if v == mode))
         chosen = self.store.config['metrics']
         names = {m['key']:m['label'] for m in CATALOG}
         for key, var in self.metric_vars.items():

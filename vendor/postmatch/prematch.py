@@ -112,4 +112,4 @@ def normalize_prematch(raw):
         config[key] = str(database.get(key, raw.get(key, '')))[:120]
     mode = raw.get('pre_team_mode', 'total')
     return dict(prematch_enabled=bool(raw.get('prematch_enabled', True)), pre_metrics=list(metrics),
-                pre_team_mode=mode if mode in ('total', 'mean', 'difference', 'share') else 'total', database=config)
+                pre_team_mode=mode if mode in ('total', 'mean', 'difference', 'share', 'none') else 'total', database=config)

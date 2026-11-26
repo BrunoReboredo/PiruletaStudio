@@ -321,3 +321,6 @@ Modelos de coches de Animations sincronizados con los ajustes del 26 de noviembr
 El marcador se sincroniza con nombre, abreviatura, logo y color de la primera pestaña mientras preparas la serie. Durante una serie iniciada, editar un borrador no cambia sus equipos en directo. Aplicar cambios está arriba a la derecha del apartado Marcador. Texto de arriba y Texto de abajo comienzan vacíos; el formato comienza sin seleccionar y debe elegirse antes de Iniciar serie.
 
 Mostrar animaciones en la emisión está al principio de Blender y animaciones. En la generación se puede elegir Champions Field, Mannfield o Estadio DFH y editar los dos textos de Campo (texto inicial y segundo texto), además del Texto de victoria. Los textos de Campo y Victoria son independientes de las cabeceras del marcador. Cambiar Campo solo requiere preparar ese vídeo; cambiar el texto de victoria solo requiere las dos victorias. Los perfiles guardan estas opciones y los antiguos conservan sus textos anteriores.
+
+
+La comparativa central permite elegir **No mostrar**: oculta la barra y los totales centrales y centra el nombre de cada estadística. Se puede configurar por separado en Prepartido y Postpartido. Se ha retirado de Postpartido la fila de totales de tiros, salvadas y asistencias situada debajo de los nombres de los equipos.
