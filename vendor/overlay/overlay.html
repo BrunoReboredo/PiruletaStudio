@@ -1,11 +1,11 @@
-<!doctype html><html lang="es"><meta charset="utf-8"><title>Piruleta Studio 0.8.7</title>
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Piruleta Studio 0.9</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:transparent;color:white;font-family:Verdana,sans-serif;overflow:hidden}#stage{visibility:hidden;width:1920px;height:1080px;position:absolute;transform-origin:top left;--pink:#fa54b7;--coral:#ff8875;--yellow:#ffd14c;--dark:#181426;--text:#ffffff}body.preview{background:#14121c}body.preview #stage{background:radial-gradient(ellipse at 50% 100%,#384444 0,transparent 60%),linear-gradient(150deg,#25263c,#12161e)}body.preview #stage:after{content:'VISTA PREVIA · SIN CAPTURA DEL JUEGO';position:absolute;top:570px;left:0;width:100%;text-align:center;font-size:20px;letter-spacing:6px;color:#ffffff35;z-index:-1}
-.scoreboard{position:absolute;left:360px;top:24px;width:1200px;filter:drop-shadow(0 8px 18px #0006)}.eyebrow{height:32px;background:var(--dark);display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:3px;font-weight:700;border-top:3px solid var(--pink)}.main{display:flex;height:88px;align-items:stretch;background:var(--dark)}.team{display:flex;align-items:center;gap:18px;width:450px;padding:0 22px;background:linear-gradient(100deg,var(--pink),var(--coral));color:#171122}.team.right{background:linear-gradient(100deg,var(--coral),var(--yellow));flex-direction:row-reverse;text-align:right}.team img{height:60px;width:60px;object-fit:contain}.name{flex:1;font-size:24px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.goals{font-size:58px;font-weight:900;min-width:50px;text-align:center}.clock{width:180px;flex-shrink:0;background:#fff;color:#191321;display:flex;align-items:center;justify-content:center;font-size:47px;font-weight:900;letter-spacing:-2px}.sub{display:flex;height:32px;align-items:center;justify-content:space-between;padding:0 22px;background:var(--dark);font-size:14px;letter-spacing:2px}.pips{display:flex;gap:6px;width:240px}.pips:last-child{justify-content:flex-end}.pip{width:34px;height:6px;background:#ffffff26}.pip.on{background:var(--pink)}.pips:last-child .on{background:var(--yellow)}.roster{position:absolute;top:235px;width:285px;display:flex;flex-direction:column;gap:9px}.roster.left{left:24px}.roster.right{right:24px}.player{padding:12px 16px 10px;background:var(--dark);border-left:3px solid var(--pink);box-shadow:0 4px 12px #0004}.right .player{border-left:0;border-right:3px solid var(--yellow)}.player.observed{background:#34233f}.playerline{display:flex;justify-content:space-between;font-size:17px;font-weight:700;gap:10px}.playerline span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{height:4px;background:#ffffff20;margin-top:9px}.bar i{display:block;height:100%;background:var(--pink);transition:width .15s}.right .bar i{background:var(--yellow)}.focus{position:absolute;bottom:36px;left:36px;width:440px;background:var(--dark);padding:18px 22px;border-bottom:4px solid var(--pink)}.focus small{font-size:11px;letter-spacing:3px;color:var(--pink)}.focus h2{font-size:26px;margin:0 0 12px}.stats{display:flex;justify-content:space-between;gap:12px}.stat b{font-size:23px;display:block}.stat span{font-size:10px;letter-spacing:1px;color:#bbb}.boost{position:absolute;right:45px;bottom:40px;width:145px;height:145px;border-radius:50%;background:conic-gradient(var(--yellow) calc(var(--boost)*1%),#ffffff18 0);padding:8px;box-shadow:0 0 35px #fa54b733}.boost div{border-radius:50%;background:var(--dark);height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:48px;font-weight:bold}.boost small{font-size:11px;letter-spacing:3px;color:var(--yellow)}.banner{position:absolute;top:370px;left:460px;width:1000px;text-align:center;padding:22px;background:var(--dark);border-top:4px solid var(--pink);font-size:32px;font-weight:900}.banner small{display:block;font-size:15px;letter-spacing:4px;margin-top:8px;color:var(--yellow)}.angular .main{clip-path:polygon(0 0,100% 0,97% 100%,3% 100%)}.angular .sub{clip-path:polygon(3% 0,97% 0,95.909091% 100%,4.090909% 100%)}.rounded .main{border-radius:18px;overflow:hidden}.hidden{display:none!important}
+.scoreboard{position:absolute;left:360px;top:24px;width:1200px;filter:drop-shadow(0 8px 18px #0006)}.eyebrow{height:32px;background:var(--dark);display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:3px;font-weight:700;border-top:3px solid var(--pink)}.main{display:flex;height:88px;align-items:stretch;background:var(--dark)}.team{display:flex;align-items:center;gap:18px;width:450px;padding:0 22px;background:linear-gradient(100deg,var(--pink),var(--coral));color:#171122}.team.right{background:linear-gradient(100deg,var(--coral),var(--yellow));flex-direction:row-reverse;text-align:right}.team img{height:60px;width:60px;object-fit:contain}.name{flex:1;font-size:24px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.goals{font-size:58px;font-weight:900;min-width:50px;text-align:center}.clock{width:180px;flex-shrink:0;background:#fff;color:#191321;display:flex;align-items:center;justify-content:center;font-size:47px;font-weight:900;letter-spacing:-2px}.sub{display:flex;height:32px;align-items:center;justify-content:space-between;padding:0 22px;background:var(--dark);font-size:14px;letter-spacing:2px}.pips{display:flex;gap:6px;width:240px}.pips:last-child{justify-content:flex-end}.pip{width:34px;height:6px;background:#ffffff26}.pip.on{background:var(--pink)}.pips:last-child .on{background:var(--yellow)}.roster{position:absolute;top:235px;width:285px;display:flex;flex-direction:column;gap:9px}.roster.left{left:24px}.roster.right{right:24px}.player{padding:12px 16px 10px;background:var(--dark);border-left:3px solid var(--pink);box-shadow:0 4px 12px #0004}.right .player{border-left:0;border-right:3px solid var(--yellow)}.player.observed{background:#34233f}.playerline{display:flex;justify-content:space-between;font-size:17px;font-weight:700;gap:10px}.playerline span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar{height:4px;background:#ffffff20;margin-top:9px}.bar i{display:block;height:100%;background:var(--pink);transition:width .15s}.right .bar i{background:var(--yellow)}.focus{position:absolute;bottom:36px;left:36px;width:440px;background:var(--dark);padding:18px 22px;border-bottom:4px solid var(--pink)}.focus small{font-size:11px;letter-spacing:3px;color:var(--pink)}.focus h2{font-size:26px;margin:0 0 12px}.stats{display:flex;justify-content:space-between;gap:12px}.stat b{font-size:23px;display:block}.stat span{font-size:10px;letter-spacing:1px;color:#bbb}.boost{position:absolute;right:45px;bottom:40px;width:145px;height:145px;border-radius:50%;background:conic-gradient(var(--yellow) calc(var(--boost)*1%),#ffffff18 0);padding:8px;box-shadow:0 0 35px #fa54b733}.boost div{border-radius:50%;background:var(--dark);height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:48px;font-weight:bold}.boost small{font-size:11px;letter-spacing:3px;color:var(--yellow)}.banner{position:absolute;top:370px;left:460px;width:1000px;text-align:center;padding:22px;background:var(--dark);border-top:4px solid var(--pink);font-size:32px;font-weight:900}.banner small{display:block;font-size:15px;letter-spacing:4px;margin-top:8px;color:var(--yellow)}.angular .main{clip-path:polygon(0 0,100% 0,97% 100%,3% 100%)}.angular .sub{padding-inline:calc(4.090909% + 12px);clip-path:polygon(3% 0,97% 0,95.909091% 100%,4.090909% 100%)}.rounded .main{border-radius:18px;overflow:hidden}.hidden{display:none!important}
 </style><div id="stage"><div class="scoreboard" id="scoreboard"><div class="rck-wing wing0"><img id="rcklogo0"></div><div class="rck-wing wing1"><img id="rcklogo1"></div><div class="eyebrow" id="event"></div><div class="main"><div class="team"><img id="logo0"><span class="name" id="name0"></span><b class="goals" id="score0"></b></div><div class="clock" id="clock"></div><div class="team right"><img id="logo1"><span class="name" id="name1"></span><b class="goals" id="score1"></b></div></div><div class="sub"><div class="pips" id="series0"></div><span id="subtitle"></span><div class="pips" id="series1"></div></div></div><div class="roster left" id="players0"></div><div class="roster right" id="players1"></div><div class="focus" id="focus"></div><div id="focuscamera" class="player-camera hidden"></div><div class="boost" id="boost"><div><span id="boostvalue"></span><small>TURBO</small></div></div><div class="banner hidden" id="banner"></div><div id="replaybar" class="hidden"><span>↻ REPETICIÓN</span><div id="replay-players">
  <strong class="replay-player"><img src="/assets/action-goal.png" alt="Gol"><span id="replay-scorer"></span></strong>
  <strong class="replay-player hidden" id="replay-assist"><img src="/assets/action-assist.png" alt="Asistencia"><span id="replay-assister"></span></strong>
-</div><span id="replay-speed"></span></div><aside id="sponsor-rotation" class="sponsor-slot hidden"><img alt=""><span></span></aside>
+</div><span id="replay-speed"></span></div><aside id="sponsor-rotation" class="sponsor-slot sponsor-rotation hidden"><img alt=""><span></span></aside><aside id="sponsor-rotation-right" class="sponsor-slot sponsor-rotation hidden"><img alt=""><span></span></aside>
 <aside id="sponsor-event" class="sponsor-slot hidden">
  <div class="sponsor-event-title"></div>
  <small>Con el apoyo de</small>
@@ -257,13 +257,14 @@ body.details #focus{left:60px!important;top:135px!important;transform:none!impor
 .sponsor-slot{position:absolute;z-index:9;pointer-events:none;color:#fff;font-family:inherit}
 .sponsor-slot img{display:block;max-width:100%;object-fit:contain}
 .sponsor-slot span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sponsor-rotation{
+.sponsor-rotation{
  width:285px;height:84px;transform-origin:top left;display:flex;align-items:center;justify-content:center;gap:12px;
  padding:10px 16px;background:#111521;border-left:5px solid var(--pink);border-bottom-right-radius:14px;
  font-size:20px;font-weight:700;box-shadow:0 5px 16px #0005;
 }
-#sponsor-rotation img{max-height:60px}
-#sponsor-rotation.has-name img{max-width:40%}
+.sponsor-rotation img{max-height:60px}
+.sponsor-rotation.has-name img{max-width:40%}
+#sponsor-rotation-right{border-left:0;border-right:5px solid var(--yellow);border-radius:0 0 0 14px}
 #sponsor-event{
  right:35px;bottom:165px;width:510px;min-height:190px;padding:24px 30px 26px 64px;
  background:transparent;border:0;
@@ -295,8 +296,8 @@ body.details #focus{left:60px!important;top:135px!important;transform:none!impor
  width:auto;flex:1;min-width:0;gap:6px;padding:0 0 0 7px;background:#181818;color:#fff
 }
 #stage.minimal .team.right{padding:0 7px 0 0}
-#stage.minimal .team img{width:25px;height:25px;filter:grayscale(1)}
-#stage.minimal .name{font-size:17px}
+#stage.minimal .team img{width:36px;height:36px;flex:0 0 36px;object-fit:contain;filter:none}
+#stage.minimal .name{font-size:17px;min-width:0;text-align:center}
 #stage.minimal .goals{
  display:grid;place-items:center;align-self:stretch;min-width:53px;background:#ededed;color:#101010;font-size:34px
 }
@@ -327,19 +328,14 @@ body.details #focus{left:60px!important;top:135px!important;transform:none!impor
 #stage.minimal #focus.stats-compact{width:720px;height:38px;background:#101010;color:white;border:0}
 #stage.minimal #focus.stats-compact h2{flex-basis:19%;line-height:38px;background:#f5f5f5;color:#101010;font-style:normal}
 #stage.minimal #focus.stats-compact .stat b{font-style:normal}
-#stage.minimal #sponsor-rotation{width:264px;height:60px;justify-content:center;
+#stage.minimal .sponsor-rotation{width:264px;height:60px;justify-content:center;
  padding:8px 12px;background:#111;border:0;border-radius:0;box-shadow:none;font-size:17px}
-#stage.minimal #sponsor-rotation img{max-height:44px}
+#stage.minimal .sponsor-rotation img{max-height:44px}
 #stage.minimal #sponsor-event{width:460px;min-height:0;padding:20px 24px;background:#111;border:0;clip-path:none}
-#stage.minimal #sponsor-event[data-event="replay"]{bottom:28px}
+#stage.minimal #sponsor-event[data-event="replay"]{bottom:130px}
 #stage.minimal #sponsor-event img{max-height:80px}
 #stage.minimal #sponsor-event small{font-size:14px;color:#ddd}
 #stage.minimal #sponsor-event .sponsor-event-title{font-size:25px;font-style:normal}
-#stage.minimal #replaybar{inset:auto auto 28px 24px;width:575px;min-height:39px;
- padding:8px 14px;gap:12px;border:0;background:#111;color:white;font-size:14px}
-#stage.minimal #replay-players{gap:12px}
-#stage.minimal .replay-player{gap:5px;font-size:16px}
-#stage.minimal .replay-player img{filter:grayscale(1)}
 #stage.minimal #goalcurtain .goal-wash{background:#111}
 #stage.minimal #goalcurtain .band-a{background:#f1f1f1;border:0}
 #stage.minimal #goalcurtain .band-b{background:#202020;border:0}
@@ -422,7 +418,7 @@ function updateGoal(s,c){
   const curtainStyle = preview && params.has('curtain') ? params.get('curtain') : styles[c.goal_style];
   const logos = {bigness: '/assets/bigness-league.png', rcs: '/assets/rcs.png', rck: '/assets/rck.png'};
   for (const style of Object.values(styles)) curtain.classList.toggle(style, style === curtainStyle);
-  const src = logos[curtainStyle] || '/assets/torneo.png';
+  const src = logos[curtainStyle] || c.brand_logo || '/assets/torneo.png';
   if ($('goallogo').getAttribute('src') !== src) $('goallogo').src = src;
   stage.classList.remove('goal-playing');void curtain.offsetWidth;stage.classList.add('goal-playing');
   clearTimeout(goalTimer);goalTimer=setTimeout(()=>{goalDeadline=0;stage.classList.remove('goal-playing')},remaining);
@@ -601,10 +597,10 @@ function paintSponsor(node, sponsor, event=''){
 }
 
 function renderSponsors(state, config){
- const rotation=$('sponsor-rotation'), eventPanel=$('sponsor-event');
+ const rotations=[$('sponsor-rotation'),$('sponsor-rotation-right')], eventPanel=$('sponsor-event');
  stage.classList.remove('overtime-sponsor-active');
  if(state.overlay_visible!==true || details || stage.classList.contains('goal-playing')){
-  paintSponsor(rotation,null);
+  rotations.forEach(node=>paintSponsor(node,null));
   paintSponsor(eventPanel,null);
   return;
  }
@@ -615,6 +611,9 @@ function renderSponsors(state, config){
      (!preview || (params.get('overtime')==='1' && now-sponsorPreviewStarted<3000));
  const replay=state.goal_replay_active;
  const event=replay?'replay':(overtime?'overtime':'');
+ const eventOnLeft=config['sponsor_'+event+'_side']==='Izquierda';
+ eventPanel.style.left=eventOnLeft?'35px':'auto';
+ eventPanel.style.right=eventOnLeft?'auto':'35px';
  const scoringTeam=state.goal_replay?.team??state.goal_effect?.team;
  eventPanel.style.setProperty('--sponsor-event-accent',event==='overtime'?config.colors.dark:config.colors[scoringTeam===1?'yellow':'pink']);
  const eventSponsor=event&&config['show_sponsor_'+event]!==false&&hasSponsor(sponsors[event])?sponsors[event]:null;
@@ -622,7 +621,7 @@ function renderSponsors(state, config){
  paintSponsor(eventPanel,eventSponsor,event);
  const entries=Object.keys(sponsors).filter(slot=>/^rotation[1-9][0-9]*$/.test(slot)).sort((a,b)=>Number(a.slice(8))-Number(b.slice(8))).map(slot=>sponsors[slot]).filter(hasSponsor);
  if(config.show_sponsor_rotation===false||replay||overtime||!entries.length){
-  paintSponsor(rotation,null);
+  rotations.forEach(node=>paintSponsor(node,null));
   return;
  }
  const rotationKey=JSON.stringify([config.sponsor_interval,entries]);
@@ -631,23 +630,31 @@ function renderSponsors(state, config){
   sponsorRotationStarted=now;
  }
  const i=Math.floor((now-sponsorRotationStarted)/((config.sponsor_interval||8)*1000))%entries.length;
- const roster=$('players0');
- const showRoster=config.show_players && roster.offsetHeight>0;
- paintSponsor(rotation,entries[i]);
- const stageRect=stage.getBoundingClientRect(),stageScale=stageRect.width/stage.offsetWidth;
- const rect=roster.getBoundingClientRect();
- const scale=showRoster&&roster.offsetWidth?rect.width/stageScale/roster.offsetWidth:1;
- rotation.style.width=(roster.offsetWidth||(isCompactDesign(config.design)?264:285))+'px';
- rotation.style.transform='scale('+scale+')';
- const width=rotation.offsetWidth*scale,height=rotation.offsetHeight*scale;
- let left=showRoster?(rect.left-stageRect.left)/stageScale:24;
- let top=showRoster?(rect.bottom-stageRect.top)/stageScale+12:180;
- if(top+height>stage.offsetHeight-12){
-  left=Math.min(left+width+12,stage.offsetWidth-width-12);
-  top=Math.max(12,Math.min((rect.bottom-stageRect.top)/stageScale-height,stage.offsetHeight-height-12));
+ const placement=config.sponsor_rotation_side||'Izquierda';
+ for(let side=0;side<2;side++){
+  const rotation=rotations[side];
+  if((side===0&&placement==='Derecha')||(side===1&&placement==='Izquierda')){
+   paintSponsor(rotation,null);continue;
+  }
+  const roster=$('players'+side);
+  const showRoster=config.show_players && roster.offsetHeight>0;
+  paintSponsor(rotation,entries[i]);
+  const stageRect=stage.getBoundingClientRect(),stageScale=stageRect.width/stage.offsetWidth;
+  const rect=roster.getBoundingClientRect();
+  const scale=showRoster&&roster.offsetWidth?rect.width/stageScale/roster.offsetWidth:1;
+  rotation.style.width=(roster.offsetWidth||(isCompactDesign(config.design)?264:285))+'px';
+  rotation.style.transform='scale('+scale+')';
+  const width=rotation.offsetWidth*scale,height=rotation.offsetHeight*scale;
+  let left=showRoster?(rect.left-stageRect.left)/stageScale:(side===0?24:stage.offsetWidth-width-24);
+  let top=showRoster?(rect.bottom-stageRect.top)/stageScale+12:180;
+  if(top+height>stage.offsetHeight-12){
+   left=side===0?Math.min(left+width+12,stage.offsetWidth-width-12):Math.max(12,left-width-12);
+   top=Math.max(12,Math.min((rect.bottom-stageRect.top)/stageScale-height,stage.offsetHeight-height-12));
+  }
+  rotation.style.left=left+'px';
+  rotation.style.top=top+'px';
  }
- rotation.style.left=left+'px';
- rotation.style.top=top+'px';
+
 }
 
 function render(s){
@@ -684,6 +691,13 @@ function render(s){
  $('subtitle').textContent = c.round.replaceAll('[GAME]', String(game)).replaceAll('[SERIE]', String(c.bestof)).replaceAll('[Serie]', String(c.bestof));
  for(let t=0;t<2;t++){$('name'+t).textContent=c.teams[t].name;$('score'+t).textContent=m.scores[t];const logo=$('logo'+t),logoSrc=c.teams[t].logo||'/assets/torneo.png';if(logo.getAttribute('src')!==logoSrc)logo.src=logoSrc;logo.classList.toggle('hidden',!c.show_logos);const wingLogo=$('rcklogo'+t);if(wingLogo.getAttribute('src')!==logoSrc)wingLogo.src=logoSrc;wingLogo.classList.toggle('hidden',!c.show_logos);$('series'+t).innerHTML=Array.from({length:c.bestof%2===0?c.bestof:series.slots},(_,i)=>`<i class="pip ${i<c.teams[t].wins?'on':''}"></i>`).join('');
  reconcileRoster(t,m.players.filter(p=>p.TeamNum===t).sort((a,b)=>(a.Shortcut??0)-(b.Shortcut??0)),m.target,performance.now());$('players'+t).classList.toggle('hidden',!c.show_players)}
+ // Measure the actual rendered name: font, style and available space determine fit.
+ for(let t=0;t<2;t++){
+  const label=$('name'+t),team=c.teams[t];
+  if(label.clientWidth>0 && label.scrollWidth>label.clientWidth && team.abbreviation){
+   label.textContent=team.abbreviation;
+  }
+ }
  const activeKeys=new Set(m.players.map(playerKey));for(const key of playerCards.keys()){if(!activeKeys.has(key)){playerCards.get(key).node.remove();playerCards.delete(key)}}boostTween.retain(activeKeys);
  const sec=Math.abs(Math.floor(m.time));$('clock').textContent=(m.overtime?'+':'')+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
  const p=observed;

@@ -23,9 +23,7 @@ class PrematchPanel:
         ttk.Button(buttons, text='Aplicar conexión y datos', command=self.apply).pack(side='left')
         ttk.Button(buttons, text='Guardar configuración…', command=self.save).pack(side='left', padx=8)
         ttk.Button(buttons, text='Cargar configuración…', command=self.load).pack(side='left')
-        ttk.Button(buttons, text='Vista previa', command=self.preview).pack(side='left', padx=8)
-        self.toggle_button = ttk.Button(parent, text='Mostrar prepartido', command=self.toggle)
-        self.toggle_button.pack(anchor='w', pady=(0, 12))
+        ttk.Button(buttons, text='Vista previa', style='PreviewControl.TButton', command=self.preview).pack(side='left', padx=8)
         self.database_sync = build_database(self, parent)
         self.sync()
         if self.path.is_file():
@@ -34,7 +32,14 @@ class PrematchPanel:
             except (OSError, ValueError, TypeError) as exc:
                 owner.note.set('No se pudo cargar la conexión de prepartido: '+str(exc))
 
+    def build_visibility_control(self, parent):
+        self.toggle_button = ttk.Button(parent, text='Mostrar prepartido', command=self.toggle)
+        self.toggle_button.pack(anchor='w', pady=8)
+        self.refresh()
+
     def refresh(self):
+        if not hasattr(self, 'toggle_button'):
+            return
         visible = self.store.prematch is not None and (self.store.phase == 'prematch' or self.store.manual_prematch)
         self.toggle_button.configure(text='Ocultar prepartido' if visible else 'Mostrar prepartido')
 

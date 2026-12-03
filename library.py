@@ -72,6 +72,8 @@ class Library:
     def import_profile(self, profile):
         """Call after validation; assets now survive removal of their original files."""
         result = copy.deepcopy(profile)
+        if result.get('field_logo'):
+            result['field_logo'] = self.store_asset(result['field_logo'], 'logos')
         for team in result['teams']:
             team['logo'] = self.store_asset(team['logo'], 'logos')
             if team.get('skin'):
@@ -129,5 +131,8 @@ def clip_keys(profile, renderer_signature, field_renderer=None):
     field = dict(schema=1, renderer=field_renderer or renderer_signature, kind='field',
                  stadium=profile.get('stadium','Champions Field'), header=profile.get('field_title',profile['event']), round=profile.get('field_subtitle',profile['round']),
                  teams=[dict(name=t['name'], logo=t['logo']) for t in teams])
+    field['intro'] = {key:profile.get(key) for key in ('field_relief','field_motion','field_title_size','field_subtitle_size','field_title_align','field_subtitle_align','field_title_style','field_subtitle_style','field_title_color','field_subtitle_color') if key in profile}
+    if profile.get('field_logo'):
+        field['logo'] = file_hash(profile['field_logo'])
     result['field'] = hashlib.sha256(json.dumps(field, sort_keys=True).encode()).hexdigest()
     return result

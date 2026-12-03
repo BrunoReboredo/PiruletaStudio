@@ -34,6 +34,10 @@ class MarkerPanel(OverlayApp):
         self.store = owner.store
         self.connection = owner.game
         style = ttk.Style(self.root)
+        style.configure('Preview.TButton', background='#F26722', foreground='white')
+        style.map('Preview.TButton',background=[('active','#F26722'),('pressed','#F26722')],foreground=[('active','white')])
+        style.configure('PreviewControl.TButton', background='#F26722', foreground='white', padding=(12,6))
+        style.map('PreviewControl.TButton', background=[('active','#F26722'),('pressed','#F26722')], foreground=[('active','white')])
         self.url = owner.url + '/overlay'
         self.vars, self.team_vars = {}, [{}, {}]
         head = tk.Frame(parent, bg='#12101a')
@@ -64,14 +68,14 @@ class MarkerPanel(OverlayApp):
         tk.Frame(design_page, bg='white', width=1).grid(row=0, column=1, sticky='ns')
         backgrounds = ttk.Frame(design_page)
         backgrounds.grid(row=0, column=2, sticky='nsew', padx=(18, 0))
-        ttk.Label(backgrounds, text='Fondos', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 10))
+        ttk.Label(backgrounds, text='Fondos', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 10))
         visibility = ttk.Frame(visibility_page)
         visibility.pack(fill='x')
-        ttk.Label(visibility, text='General', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 10))
+        ttk.Label(visibility, text='General', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 10))
         camera_options = ttk.Frame(visibility_page)
-        ttk.Label(camera_options, text='Cámaras', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        ttk.Label(camera_options, text='Cámaras', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
         advertising_options = ttk.Frame(visibility_page)
-        ttk.Label(advertising_options, text='Publicidad', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        ttk.Label(advertising_options, text='Publicidad', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
         for key, title in [('show_sponsor_rotation', 'Publicidad rotativa'),
                            ('show_sponsor_replay', 'Publicidad en repetición'),
                            ('show_sponsor_overtime', 'Publicidad en prórroga')]:
@@ -103,7 +107,6 @@ class MarkerPanel(OverlayApp):
         info_header = ttk.Frame(teams)
         info_header.pack(fill='x', pady=(0, 12))
         ttk.Label(info_header, text='Información del partido', font=('Segoe UI', 16, 'bold')).pack(side='left')
-        ttk.Button(info_header, text='Configurar conexión al juego…', style='Control.TButton', command=self.setup_game_api).pack(side='right')
         match_info = ttk.Frame(teams)
         match_info.pack(fill='x')
         for column, weight in enumerate((1, 3, 4)):
@@ -160,10 +163,17 @@ class MarkerPanel(OverlayApp):
             logo_label = ttk.Label(series_row, text='Sin escudo', anchor='center', width=12)
             logo_label.pack(side='right', padx=(12, 0))
             self.logo_labels.append(logo_label)
-            ttk.Label(card, text='Nombre del equipo').pack(anchor='w')
             variable = tk.StringVar(value=self.store.config['teams'][i]['name'])
             self.team_vars[i]['name'] = variable
-            ttk.Entry(card, textvariable=variable).pack(fill='x', pady=(7, 16))
+            identity = ttk.Frame(card)
+            identity.pack(fill='x', pady=(7,16))
+            identity.columnconfigure(0,weight=1)
+            ttk.Label(identity,text='Nombre').grid(row=0,column=0,sticky='w')
+            ttk.Label(identity,text='Siglas (máx. 4)').grid(row=0,column=1,sticky='w',padx=(8,0))
+            ttk.Entry(identity,textvariable=variable).grid(row=1,column=0,sticky='ew')
+            abbreviation = tk.StringVar(value=self.store.config['teams'][i].get('abbreviation',self.store.config['teams'][i].get('short','')[:4]))
+            self.team_vars[i]['abbreviation'] = abbreviation
+            ttk.Entry(identity,textvariable=abbreviation,width=8,validate='key',validatecommand=(self.root.register(lambda v:len(v)<=4),'%P')).grid(row=1,column=1,padx=(8,0))
             logo_actions = ttk.Frame(card)
             logo_actions.pack(fill='x')
             ttk.Button(logo_actions, text='Subir escudo…', command=lambda i=i: self.logo(i)).pack(side='left', fill='x', expand=True, padx=(0, 8))
@@ -174,12 +184,9 @@ class MarkerPanel(OverlayApp):
             label = ttk.Label(goals, text='0', font=('Segoe UI', 18, 'bold'))
             label.pack(side='right')
             self.score_labels.append(label)
-        self.series_hint = ttk.Label(teams, foreground='#ffce72', anchor='center')
-        self.series_hint.pack(fill='x', pady=(14, 4))
-        self.series_hint.bind('<Configure>', lambda event: self.series_hint.configure(wraplength=max(100, event.width)))
         ttk.Label(teams, text='[GAME]: partido actual · [SERIE]: formato de la serie. Tiempo y goles sincronizados por la API.',
                   foreground='#b6a4c3', anchor='center').pack(fill='x', pady=(0, 16))
-        ttk.Label(design, text='Colores', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 10))
+        ttk.Label(design, text='Colores', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 10))
         colorrow = ttk.Frame(design)
         colorrow.pack(fill='x', pady=(0, 10))
         for column in range(3):
@@ -194,7 +201,7 @@ class MarkerPanel(OverlayApp):
             entry = ttk.Entry(cell, textvariable=value, width=10)
             entry.pack(fill='x')
             entry.bind('<Return>', lambda event: self.apply())
-        ttk.Label(design, text='Estilos, tipografía y escala', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(12, 10))
+        ttk.Label(design, text='Estilos, tipografía y escala', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(12, 10))
         self.entry(design, 'Estilo', 'design', choices=DESIGNS)
         self.font_selector = self.entry(design, 'Tipografía', 'font', choices=self.font_choices())
         ttk.Button(self.font_selector.master, text='Importar fuente…', command=self.import_font).pack(side='left', padx=(8, 0))
@@ -213,7 +220,7 @@ class MarkerPanel(OverlayApp):
                             command=lambda key=key: self.change_camera_mode(key),
                             style='Marker.TCheckbutton').pack(anchor='w', pady=5)
         ttk.Label(cameras, text='Nombre del jugador en Rocket League y enlace de visualización OBS Ninja / VDO.Ninja.',
-                  wraplength=600, font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+                  wraplength=600, font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
         camera_fields = ttk.Frame(cameras)
         camera_fields.pack(fill='both', expand=True)
         camera_fields.columnconfigure(1, weight=1)
@@ -248,7 +255,7 @@ class MarkerPanel(OverlayApp):
                                        values=['Torneo Piruleta', 'Bigness League', 'RCS', 'RCK'], state='readonly', width=18)
         curtain_selector.pack(side='left', fill='x', expand=True)
         curtain_selector.bind('<<ComboboxSelected>>', lambda event: self.apply())
-        ttk.Button(curtain_row, text='Probar cortina', style='Control.TButton',
+        ttk.Button(curtain_row, text='Probar cortina', style='PreviewControl.TButton',
                    command=self.preview_goal).pack(side='left', padx=(5, 0))
         camera_options.pack(fill='x', pady=(18, 0))
         advertising_options.pack(fill='x', pady=(18, 0))
@@ -272,6 +279,7 @@ class MarkerPanel(OverlayApp):
     def clear_teams(self):
         for team in self.team_vars:
             team['name'].set('')
+            team['abbreviation'].set('')
         with self.store.lock:
             for team in self.store.config['teams']:
                 team['logo'] = ''
@@ -289,6 +297,8 @@ class MarkerPanel(OverlayApp):
             self.store.config['format_selected'] = True
             self.owner.vars['bestof'].set(str(self.store.config['bestof']))
             self.owner.vars['format_selected'].set('True')
+            if hasattr(self.owner,'setup_format'):
+                self.owner.setup_format.set(self.format_var.get())
             if self.owner.profile:
                 self.owner.profile.update(bestof=self.store.config['bestof'], format_selected=True)
                 from studio import fingerprint
@@ -378,13 +388,3 @@ class MarkerPanel(OverlayApp):
                     self.logo_labels[i].configure(image='', text='Escudo cargado', width=14)
             self.score_labels[i].configure(text=str(m['scores'][i]))
             self.win_labels[i].configure(text=f"Serie {c['teams'][i]['wins']}")
-        state = snapshot['series']
-        if not c.get('format_selected'):
-            self.series_hint.configure(text='Selecciona el formato de la serie.')
-            return
-        hint = f"BO{c['bestof']} · {state['target']} victorias para ganar"
-        if c['bestof'] % 2 == 0:
-            hint += f" · hasta {c['bestof']} partidos; admite empate"
-        if state['complete']:
-            hint += ' · EMPATE' if state['tied'] else ' · SERIE FINALIZADA'
-        self.series_hint.configure(text=hint)

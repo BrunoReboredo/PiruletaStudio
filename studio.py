@@ -18,10 +18,23 @@ PHASES = ('prematch', 'field', 'pre', 'game', 'victory0', 'victory1', 'stats', '
 
 def defaults():
     return {'bestof': 5, 'format_selected': False, 'event': '', 'round': '', 'field_title': '', 'field_subtitle': '',
+            'opening_mode': 'Coches', 'field_logo': '', 'field_relief': True, 'field_motion': True,
+            'field_title_size': 100, 'field_subtitle_size': 100, 'field_title_align': 'center', 'field_subtitle_align': 'center',
+            'field_title_style': 'bold', 'field_subtitle_style': 'bold', 'field_title_color': '#ffffff', 'field_subtitle_color': '#ffffff',
             'blender': r'C:\Program Files\Blender Foundation\Blender 4.4\blender.exe',
             'teams': [dict(name='', short='', logo='', color=color, car=car, skin='')
                       for color, car in zip(('#fa54b7', '#ffd14c'), CARS)],
             'obs_port': 4455, 'api_port': 49123, 'render_engine': 'EEVEE', 'stadium': 'Champions Field', 'paint_finish': 'Brillante'}
+
+
+def requested_clips(profile):
+    mode = profile.get('opening_mode','Ambos')
+    return (['field'] if mode=='Campo' else ['pre'] if mode=='Coches' else ['field','pre'])+['victory0','victory1']
+
+
+def valid_media_keys(keys):
+    keys = set(keys)
+    return {'victory0','victory1'} <= keys and bool(keys & {'field','pre'}) and keys <= {'field','pre','victory0','victory1'}
 
 
 def detect_decal(path):
@@ -67,6 +80,26 @@ def detect_decal(path):
 
 def validate(profile):
     p = copy.deepcopy(profile)
+    p.setdefault('opening_mode','Ambos')
+    if p['opening_mode'] not in ('Campo','Coches','Ambos'):
+        raise ValueError('Elige Campo, Coches o Ambos.')
+    p.setdefault('field_logo','')
+    if p['field_logo']:
+        logo = Path(p['field_logo'])
+        if not logo.is_file() or logo.suffix.lower() not in ('.png','.jpg','.jpeg','.webp') or logo.stat().st_size>4_000_000:
+            raise ValueError('Selecciona un logo de Campo PNG/JPG/WebP de hasta 4 MB.')
+        from PIL import Image
+        with Image.open(logo) as image:
+            image.verify()
+    for key in ('field_relief','field_motion'):
+        p[key] = bool(p.get(key,True))
+    for prefix in ('field_title','field_subtitle'):
+        p[prefix+'_size'] = int(p.get(prefix+'_size',100))
+        if not 16 <= p[prefix+'_size'] <= 200:
+            raise ValueError('El tamaño del texto debe estar entre 16 y 200.')
+        p.setdefault(prefix+'_align','center');p.setdefault(prefix+'_style','bold');p.setdefault(prefix+'_color','#ffffff')
+        if p[prefix+'_align'] not in ('left','center','right') or p[prefix+'_style'] not in ('bold','regular') or not re.fullmatch(r'#[a-fA-F0-9]{6}',p[prefix+'_color']):
+            raise ValueError('Revisa el formato y color del texto de Campo.')
     p['format_selected'] = bool(p.get('format_selected', True))
     for key, legacy in [('field_title', 'event'), ('field_subtitle', 'round')]:
         p[key] = str(p.get(key, p.get(legacy, ''))).strip()
@@ -121,7 +154,7 @@ def validate(profile):
     return p
 
 
-def fingerprint(profile, include_stadium=True):
+def fingerprint(profile, include_stadium=True, include_animation_options=True):
     data = {k: profile[k] for k in ('teams', 'event', 'round', 'bestof')}
     for key, legacy in [('field_title', 'event'), ('field_subtitle', 'round')]:
         if profile.get(key, profile[legacy]) != profile[legacy]:
@@ -132,6 +165,11 @@ def fingerprint(profile, include_stadium=True):
         data['paint_finish'] = profile['paint_finish']
     if profile.get('victory_header', profile['event']) != profile['event']:
         data['victory_header'] = profile['victory_header']
+    for key in (('opening_mode','field_logo','field_relief','field_motion','field_title_size','field_subtitle_size','field_title_align','field_subtitle_align','field_title_style','field_subtitle_style','field_title_color','field_subtitle_color') if include_animation_options else ()):
+        if key in profile:
+            data[key] = profile[key]
+    if include_animation_options and profile.get('field_logo'):
+        data['field_logo'] = hashlib.sha256(Path(profile['field_logo']).read_bytes()).hexdigest()
     raw = json.dumps(data, sort_keys=True).encode()
     for team in profile['teams']:
         for field in ('logo', 'skin'):
@@ -215,7 +253,7 @@ class Studio(PrematchState, Store):
             for i, team in enumerate(p['teams']):
                 mime = 'image/png' if Path(team['logo']).suffix.lower() == '.png' else 'image/jpeg'
                 logo = 'data:' + mime + ';base64,' + base64.b64encode(Path(team['logo']).read_bytes()).decode()
-                self.config['teams'][i] = dict(name=team['name'], short=team['short'], logo=logo, wins=0)
+                self.config['teams'][i] = dict(name=team['name'], short=team['short'], abbreviation=team['short'][:4], logo=logo, wins=0)
                 self.config['colors']['pink' if i == 0 else 'yellow'] = team['color']
             self.finished.clear()
             self.postmatch = None
@@ -728,7 +766,7 @@ class Studio(PrematchState, Store):
             now = self.clock()
             self.player_actions = {key: action for key, action in self.player_actions.items() if action['until'] > now}
             state['player_actions'] = [dict(action, remaining=int((action['until'] - now) * 1000)) for action in self.player_actions.values()] if self.config['show_player_actions'] and self.phase == 'game' else []
-            state['app'] = dict(version='0.8.7',developer='Bruno Reboredo Álvarez')
+            state['app'] = dict(version='0.9',developer='Bruno Reboredo Álvarez')
             state['goal_effect'] = dict(id=self.goal_sequence, remaining=max(0,int((self.goal_until-self.clock())*1000)),team=self.goal_team)
             if state.get('postmatch'):
                 state['postmatch']['visible'] = self.phase == 'stats'

@@ -20,6 +20,7 @@ class LibraryTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.library = Library(self.root/'biblioteca')
         self.profile = defaults()
+        self.profile['opening_mode'] = 'Ambos'
         logo = self.root/'logo.png'
         shutil.copyfile(Path(__file__).resolve().parents[1]/'vendor/overlay/assets/torneo.png', logo)
         for i, team in enumerate(self.profile['teams']):
@@ -47,6 +48,37 @@ class LibraryTests(unittest.TestCase):
     def prepare(self, profile=None):
         return prepare(profile or self.profile, self.root/'renders', lambda msg: None,
                        threading.Event(), library_dir=self.library.root)
+
+    def test_cars_only_skips_field_and_delivers_three_mp4(self):
+        self.profile['opening_mode']='Coches'
+        result=self.prepare()
+        self.field_runner.assert_not_called()
+        self.assertEqual(set(result['files']),{'pre','victory0','victory1'})
+        self.assertEqual(self.runner.call_args.args[1]['render_clips'],['Prepartido','Victoria_A','Victoria_B'])
+        again=self.prepare()
+        self.assertEqual(len(again['reused']),3)
+
+    def test_field_only_reuses_winners_without_rendering_cars_intro(self):
+        self.profile['opening_mode']='Coches'
+        self.prepare()
+        self.runner.reset_mock();self.field_runner.reset_mock()
+        self.profile['opening_mode']='Campo'
+        self.profile['blender']=str(self.root/'not-installed.exe')
+        result=self.prepare()
+        self.runner.assert_not_called();self.field_runner.assert_called_once()
+        self.assertEqual(set(result['files']),{'field','victory0','victory1'})
+        self.assertEqual(set(result['reused']),{'victory0','victory1'})
+
+    def test_field_logo_survives_original_deletion_and_only_invalidates_field(self):
+        self.profile['field_logo']=self.profile['teams'][0]['logo']
+        imported=self.library.import_profile(self.profile)
+        self.assertTrue(Path(imported['field_logo']).is_file())
+        before=clip_keys(imported,'renderer','field')
+        changed=dict(imported,field_title_size=130,field_relief=False)
+        after=clip_keys(changed,'renderer','field')
+        self.assertNotEqual(before['field'],after['field'])
+        self.assertEqual(before['pre'],after['pre'])
+        self.assertEqual(before['victory0'],after['victory0'])
 
     def test_assets_deduplicate_by_content_and_survive_original_removal(self):
         self.profile['teams'][0].update(skin=self.profile['teams'][0]['logo'], skin_confirmed='Octane')

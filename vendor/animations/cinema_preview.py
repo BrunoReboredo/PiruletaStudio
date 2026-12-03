@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from . import cinema
+from .cinema_title import title_image, square_logo, motion_corners
 
 
 class Preview:
@@ -49,12 +50,19 @@ class Preview:
                 source = Path(item['path'])
                 if not source.is_file():
                     continue
-                key = (str(source), source.stat().st_mtime_ns)
+                key = (str(source), source.stat().st_mtime_ns, item.get('layout_role',''))
                 if key not in self.assets:
-                    with Image.open(source) as im:
-                        im = im.convert('RGBA')
-                        im.thumbnail((1024, 1024))
-                        self.assets[key] = np.array(im)
+                    if item.get('layout_role') in ('tournament_logo','team_crest'):
+                        self.assets[key] = np.array(square_logo(source))
+                    else:
+                        with Image.open(source) as im:
+                            im = im.convert('RGBA')
+                            im.thumbnail((1024, 1024))
+                            self.assets[key] = np.array(im)
+            elif item.get('layout_role') in ('tournament_title','opening_text','round_title'):
+                key = (cinema.text_value(item['text'], project['variables']), item['color'], 'title', bool(item.get('title_relief')), item.get('font_size'), item.get('alignment'), item.get('font_style'))
+                if key not in self.assets:
+                    self.assets[key] = np.array(title_image(item, project['variables']))
             else:
                 text = cinema.text_value(item['text'], project['variables'])
                 key = (text, item['color'], item.get('layout_role', ''))
@@ -79,7 +87,7 @@ class Preview:
                     self.assets[key] = np.array(im)
             im = self.assets[key]
             h, w = im.shape[:2]
-            corners = np.float32(cinema.corners_at(item, seconds))*np.float32([size[0]/100, size[1]/100])
+            corners = np.float32(motion_corners(item, seconds))*np.float32([size[0]/100, size[1]/100])
             matrix = cv2.getPerspectiveTransform(np.float32([[0, 0], [w, 0], [0, h], [w, h]]), corners)
             x0 = max(0, int(np.floor(corners[:, 0].min()))-2)
             y0 = max(0, int(np.floor(corners[:, 1].min()))-2)

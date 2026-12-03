@@ -330,6 +330,9 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.mock_connection = patch('app.GameConnection', autospec=True)
         self.connection = self.mock_connection.start()
         self.addCleanup(self.mock_connection.stop)
+        warning_patch = patch('app.messagebox.showwarning')
+        warning_patch.start()
+        self.addCleanup(warning_patch.stop)
         self.opening_patch = patch('app.App.choose_opening', return_value='pre')
         self.opening_patch.start()
         self.addCleanup(self.opening_patch.stop)
@@ -338,6 +341,7 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.app = App(self.root, library_dir=Path(self.temp.name)/'biblioteca')
         self.addCleanup(self.app.close)
         p = defaults()
+        p['opening_mode'] = 'Ambos'
         logo = Path(__file__).resolve().parents[1]/'vendor/overlay/assets/torneo.png'
         for i, team in enumerate(p['teams']):
             team.update(name=f'Team {i}', short=f'T{i}', logo=str(logo))
@@ -399,6 +403,40 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.assertEqual(self.app.store.config['team_mode'], 'total')
         self.assertEqual(self.app.store.config['pre_team_mode'], 'none')
 
+    def test_setup_tab_contains_animation_settings_and_manual_field_only_works(self):
+        self.assertIn('Configuración de la serie',self.app.tabs.tab(self.app.setup_tab,'text'))
+        self.assertTrue(str(self.app.victory_text).startswith(str(self.app.setup)))
+        self.assertEqual(self.app.collect()['opening_mode'],'Ambos')
+        self.app.vars['opening_mode'].set('Campo')
+        self.app.vars['field_title_align'].set('Izquierda')
+        self.app.vars['field_title_style'].set('Normal')
+        self.assertEqual(self.app.collect()['field_title_align'],'left')
+        self.assertEqual(self.app.collect()['field_title_style'],'regular')
+        for key in ('field','victory0','victory1'):
+            path=Path(self.temp.name)/(key+'.mp4');path.write_bytes(mp4(15 if key=='field' else 4))
+            self.app.video_fields[key].set(str(path))
+        self.app.use_manual_videos()
+        self.assertEqual(set(self.app.media['files']),{'field','victory0','victory1'})
+        with patch.object(self.app,'choose_opening',return_value='field'),patch('app.messagebox.showwarning') as warning:
+            self.app.start()
+        warning.assert_called_once()
+        self.assertEqual(self.app.store.phase,'field')
+        self.assertTrue(self.app.store.armed)
+
+    def test_overlay_sponsor_sides_and_abbreviations_are_preserved(self):
+        from vendor.overlay.app import normalize_config
+        marker=self.app.marker
+        marker.vars['sponsor_rotation_side'].set('Ambos')
+        marker.vars['sponsor_replay_side'].set('Izquierda')
+        marker.vars['sponsor_overtime_side'].set('Derecha')
+        marker.team_vars[0]['abbreviation'].set('CLUB')
+        self.assertTrue(marker.apply())
+        c=normalize_config(self.app.store.config)
+        self.assertEqual(c['sponsor_rotation_side'],'Ambos')
+        self.assertEqual(c['sponsor_replay_side'],'Izquierda')
+        self.assertEqual(c['teams'][0]['abbreviation'],'CLUB')
+        self.assertFalse(hasattr(marker,'series_hint'))
+
     def test_field_text_and_victory_text_are_independent(self):
         import field
         before=clip_keys(self.app.profile, 'renderer', 'field-renderer')
@@ -449,6 +487,9 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.assertNotIn('Cargar perfil…', labels)
         profile = copy.deepcopy(self.app.profile)
         profile['teams'][0].update(name='Nuevo club', short='NCL', color='#123456')
+        profile['marker_settings'] = dict(sponsor_rotation_side='Ambos', sponsor_replay_side='Izquierda',
+            font='Verdana', colors=dict(pink='#ffffff', coral='#abcdef'),
+            teams=[dict(name='No sustituir')], bestof='1')
         filename = Path(self.temp.name)/'equipos.json'
         filename.write_text(json.dumps(profile), encoding='utf-8')
         with patch('app.filedialog.askopenfilename', return_value=str(filename)):
@@ -460,6 +501,13 @@ class DesktopIntegrationTests(unittest.TestCase):
         self.assertTrue(config['teams'][0]['logo'].startswith('data:image/'))
         self.assertEqual(config['colors']['pink'], '#123456')
         self.assertEqual(self.app.marker.team_vars[0]['name'].get(), 'Nuevo club')
+        self.assertEqual(config['sponsor_rotation_side'], 'Ambos')
+        self.assertEqual(config['sponsor_replay_side'], 'Izquierda')
+        self.assertEqual(config['colors']['coral'], '#abcdef')
+        saved=Path(self.temp.name)/'guardado.json'
+        with patch('app.filedialog.asksaveasfilename', return_value=str(saved)):
+            self.app.save()
+        self.assertEqual(json.loads(saved.read_text('utf-8'))['marker_settings']['sponsor_rotation_side'], 'Ambos')
 
     def test_prematch_picker_is_visible_and_applies_independently(self):
         panel = self.app.prematch_panel
@@ -619,11 +667,14 @@ class DesktopIntegrationTests(unittest.TestCase):
             video.write_bytes(mp4(seconds))
             self.app.video_fields[key].set(str(video))
         self.app.use_manual_videos()
-        self.assertEqual(store.phase, 'prematch')
+        self.assertEqual(store.phase, 'complete')
+        self.app.start()
+        self.assertEqual(store.snapshot()['studio']['phase'], 'prematch')
+        self.assertTrue(self.app.awaiting_opening)
         with patch('app.App.choose_opening', return_value=None):
             self.app.start()
-        self.assertEqual(store.phase, 'prematch')
-        self.assertFalse(store.prematch_consumed)
+        self.assertEqual(store.snapshot()['studio']['phase'], 'prematch')
+        self.assertTrue(store.prematch_consumed)
         with patch('app.App.choose_opening', return_value='field'):
             self.app.start()
         self.assertEqual(store.phase, 'field')

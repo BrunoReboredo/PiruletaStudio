@@ -1,15 +1,5 @@
 """Project team graphics onto the pitch along the three recorded camera paths."""
 import math
-import re
-
-
-def player_names(value):
-    value = str(value).strip()
-    if not value:
-        return []
-    return [name.strip() for name in re.split(r'[,;|\n]+', value) if name.strip()] if re.search(r'[,;|\n]', value) else value.split()
-
-
 def camera_position(t, stadium):
     points = [(0, (-6500, 0, 3500)), (3, (-6200, -1200, 3300)),
               (6, (-4800, -3500, 2700)), (9, (-6200, -4000, 4300)),
@@ -33,7 +23,7 @@ def camera_position(t, stadium):
 
 
 def projected_keys(stadium, side, center_x, width, height):
-    center_y = -2600 if side == 'A' else 2600
+    center_y = {'A': -2700, 'B': 2700, 'C': 0}[side]
     plane = [(center_x+height/2, center_y-width/2, 8), (center_x+height/2, center_y+width/2, 8),
              (center_x-height/2, center_y-width/2, 8), (center_x-height/2, center_y+width/2, 8)]
     keys = []
@@ -59,28 +49,19 @@ def projected_keys(stadium, side, center_x, width, height):
 
 
 def apply_team_layout(project):
-    # Current trial: 3960 x 4356, enlarged another 5% on each axis. Signatures prevent
-    # repeated scaling and preserve manual edits until the roster/map changes.
-    from .cinema import layer
-    for side, aspect in [('A', 1741/1733), ('B', 1105/905)]:
-        names = player_names(project['variables'].get('jugadores_'+side.lower(), ''))
-        signature = [5, project['stadium'], names]
+    # Square 600px assets stay within the grass of each half: midfield clearance
+    # 1150 units, goal-line clearance 870 units, side-wall clearance 2546 units.
+    project['elements'] = [e for e in project['elements']
+        if e.get('layout_role') not in ('players_a', 'players_b')
+        and e.get('name') not in ('Jugadores A', 'Jugadores B')]
+    for key in ('jugadores_a', 'jugadores_b'):
+        project['variables'].pop(key, None)
+    for side in ('A', 'B'):
+        signature = [6, project['stadium'], 'square600']
         logo = next((x for x in project['elements'] if x['kind'] == 'image' and x['name'] == 'Escudo '+side), None)
         if logo is None:
             continue
         if logo.get('team_layout') != signature:
-            logo['keys'] = projected_keys(project['stadium'], side, 1500 if names else 0, 4158, 4573.8/aspect)
+            logo['keys'] = projected_keys(project['stadium'], side, 0, 3100, 3100)
             logo['team_layout'] = signature
-        role = 'players_'+side.lower()
-        listing = next((x for x in project['elements'] if x.get('layout_role') == role), None)
-        if listing is None:
-            listing = layer(name='Jugadores '+side, start=7, end=15, enabled=False)
-            listing.update(layout_role=role, fade=.25)
-            project['elements'].append(listing)
-        listing.update(text='\n'.join(names), enabled=bool(names))
-        if listing.get('team_layout') != signature:
-            # Below the upper logo, leaving a clear gap and staying on the pitch.
-            height = min(2200, max(550, len(names)*550))
-            listing['keys'] = projected_keys(project['stadium'], side, -2100, 3600, height)
-            listing['team_layout'] = signature
     return project

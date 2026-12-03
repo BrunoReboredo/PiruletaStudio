@@ -8,7 +8,7 @@ import subprocess
 import shutil
 import time
 import uuid
-from studio import fingerprint
+from studio import fingerprint, requested_clips
 import field
 from library import Library, atomic_json, clip_keys, file_hash
 
@@ -26,7 +26,7 @@ def renderer_signature():
 def cached_clips(profile, library_dir):
     library = Library(library_dir)
     keys = clip_keys(profile, renderer_signature(), field.signature())
-    return {key: library.clip(value) for key, value in keys.items()}
+    return {key: library.clip(keys[key]) for key in requested_clips(profile)}
 
 
 def run_job(blender, config, folder, cancelled):
@@ -57,7 +57,7 @@ def prepare(profile, destination, report, cancelled, library_dir=None):
     signature = fingerprint(profile)
     profile = library.import_profile(profile)
     keys = clip_keys(profile, renderer_signature(), field.signature())
-    clips = {key: library.clip(value) for key, value in keys.items()}
+    clips = {key: library.clip(keys[key]) for key in requested_clips(profile)}
     missing = [key for key, clip in clips.items() if clip is None]
     blender = Path(profile['blender'])
     if any(key != 'field' for key in missing) and not blender.is_file():
@@ -68,11 +68,11 @@ def prepare(profile, destination, report, cancelled, library_dir=None):
     work = library.root/'trabajos'/output.name
     work.mkdir(parents=True,exist_ok=True)
     reused = []
-    for key in ('field', 'pre', 'victory0', 'victory1'):
+    for key in requested_clips(profile):
         if clips[key] is not None:
             reused.append(key)
             report('Reutilizando '+NAMES[key]+' de la biblioteca · sin render')
-    if clips['field'] is None:
+    if 'field' in clips and clips['field'] is None:
         folder = work/'trabajo_field'
         folder.mkdir()
         report('Generando Campo · exportación rápida')
@@ -80,7 +80,7 @@ def prepare(profile, destination, report, cancelled, library_dir=None):
         clips['field'] = library.save_clip(keys['field'], video, dict(engine='fast', kind='Campo'))
     car_clips = {key: name for key, name in
                  (('pre', 'Prepartido'), ('victory0', 'Victoria_A'), ('victory1', 'Victoria_B'))
-                 if clips[key] is None}
+                 if key in clips and clips[key] is None}
     if car_clips:
         folder = work/'trabajo_coches'
         folder.mkdir()
@@ -143,4 +143,4 @@ def load_preparation(path, library_dir):
         index = json.loads((Path(library_dir)/'preparaciones.json').read_text(encoding='utf-8'))
         return json.loads(Path(index[str(path.parent)]).read_text(encoding='utf-8'))
     except (OSError,ValueError,KeyError,TypeError) as exc:
-        raise ValueError('No se encuentra la preparación interna. Puedes importar los cuatro MP4 como vídeos propios.') from exc
+        raise ValueError('No se encuentra la preparación interna. Puedes importar los MP4 como vídeos propios.') from exc

@@ -7,6 +7,7 @@ import uuid
 from pathlib import Path
 from .media import mp4_duration
 from .stadium_layout import apply_team_layout
+from .cinema_title import ensure_intro
 
 STADIUMS = ('Champions Field', 'Mannfield', 'Estadio DFH')
 STADIUM_FILES = dict(zip(STADIUMS, ('Champions_Field', 'Mannfield', 'Estadio_DFH')))
@@ -22,7 +23,7 @@ def stadium_project(runtime, stadium):
     if not Path(project['video']).is_file():
         raise ValueError('Falta el vídeo incluido de ' + stadium + '. Reinstala la carpeta completa de la app.')
     project.update(stadium=stadium, trim_start=0, duration=15)
-    return apply_team_layout(project)
+    return ensure_intro(apply_team_layout(project))
 
 
 def bind_stadium(project, runtime):
@@ -39,7 +40,7 @@ def bind_stadium(project, runtime):
             for key in item['keys']:
                 key['time'] *= 15/previous
     project.update(video=base['video'], trim_start=0, duration=15)
-    return apply_team_layout(project)
+    return ensure_intro(apply_team_layout(project))
 
 
 def rectangle(x, y, width, height):
@@ -57,13 +58,12 @@ def defaults():
     return dict(kind='stadium_cinematic', version=1, stadium='Champions Field', name='Nueva toma de estadio',
                 video='', trim_start=0, duration=17,
                 variables=dict(torneo='TORNEO PIRULETA', ronda='GRAN FINAL',
-                               equipo_a='Equipo A', equipo_b='Equipo B',
-                               jugadores_a='', jugadores_b=''),
+                               equipo_a='Equipo A', equipo_b='Equipo B'),
                 elements=[
                     layer(name='Torneo', text='{torneo}', start=0, end=4, box=(15, 35, 70, 15)),
                     layer(name='Ronda', text='{ronda}', start=4, end=7, box=(20, 35, 60, 15)),
-                    layer('image', 'Escudo A', start=7, end=17, box=(22, 40, 18, 32), enabled=False),
-                    layer('image', 'Escudo B', start=7, end=17, box=(60, 40, 18, 32), enabled=False),
+                    layer('image', 'Escudo A', start=6, end=17, box=(22, 40, 18, 32), enabled=False),
+                    layer('image', 'Escudo B', start=6, end=17, box=(60, 40, 18, 32), enabled=False),
                     layer(name='Equipo A', text='{equipo_a}', start=7, end=17, box=(12, 75, 38, 8)),
                     layer(name='Equipo B', text='{equipo_b}', start=7, end=17, box=(50, 75, 38, 8)),
                 ])
@@ -131,6 +131,10 @@ def validate(project):
             raise ValueError(f'{item["name"]}: escribe un texto o desactiva el elemento.')
         if len(str(item.get('text', ''))) > 500 or not re.fullmatch(r'#[a-fA-F0-9]{6}', item.get('color', '')):
             raise ValueError('El texto admite 500 caracteres y el color debe ser #RRGGBB.')
+        if item.get('layout_role') in ('tournament_title','opening_text','round_title'):
+            size = float(item.get('font_size',100))
+            if not math.isfinite(size) or not 16 <= size <= 200 or item.get('alignment','center') not in ('left','center','right') or item.get('font_style','bold') not in ('bold','regular'):
+                raise ValueError('Revisa el tamaño (16–200), la alineación y el estilo del texto de apertura.')
         keys = item.get('keys', [])
         if not keys or len(keys) > 500:
             raise ValueError('Cada elemento necesita entre 1 y 500 puntos de seguimiento.')

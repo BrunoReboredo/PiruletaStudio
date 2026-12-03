@@ -1,6 +1,18 @@
 # Piruleta Studio
 
-Versión actual: **0.8.7** · 27 de noviembre de 2026.
+Versión actual: **0.9** · 3 de diciembre de 2026.
+
+### Novedades de la versión 0.9
+
+- Primera pestaña **Configuración de la serie**, con equipos, BO y todos los datos de preparación de animaciones.
+- Apertura a elegir: **Campo**, **Coches** o **Ambos**. Solo se necesita una apertura y las dos victorias; la biblioteca genera o recupera únicamente los clips elegidos. También se admiten vídeos propios.
+- Inicio de serie con estadísticas de prepartido si hay datos; después se elige la cinemática. Si no hay datos, se avisa y se pasa a la elección.
+- Campo actualizado: textos con relieve y entrada suave, tamaño/alineación/estilo/color configurables, logo opcional de torneo y escudos ajustados sobre el césped. Se conserva la exportación rápida de 15 segundos con escudos desde el segundo 6.
+- Overlay actualizado: patrocinadores a izquierda/derecha/ambos, posiciones independientes para repetición y prórroga, siglas de hasta cuatro caracteres y ajustes visuales de Compacto y angular.
+- Configuración guardada con opciones del marcador y patrocinadores, manteniendo los datos iniciales de los equipos como referencia.
+- Controles para mostrar/cortar animaciones y mostrar/ocultar estadísticas reunidos en **Emisión y OBS**. La configuración permanece en sus apartados.
+- Conexión al juego en la cabecera común, vistas previas naranjas y referencias de Coches/Victoria actualizadas.
+- Launcher principal recompilado, documentación y pruebas actualizadas. Se mantienen excluidos el modo Pausa y el editor visual de Campo.
 
 ### Novedades de la versión 0.8.7
 
@@ -16,6 +28,18 @@ Versión actual: **0.8.7** · 27 de noviembre de 2026.
 
 Aplicación de escritorio para Windows que reúne Animaciones, Overlay y Estadísticas con un estado compartido, una conexión TCP a Rocket League y control de escenas de OBS Studio.
 
+
+## Configurar y emitir una serie
+
+1. En **Configuración de la serie**, rellena los clubes, el formato y los datos de las animaciones: ruta de Blender, carpeta de entrega, EEVEE/Cycles, acabado, estadio, textos de Campo y Victoria, logo opcional de Campo y formato de los textos (tamaño, alineación, estilo, color, relieve y entrada suave).
+2. Elige **Campo**, **Coches** o **Ambos**. Campo y Coches preparan tres MP4 (una apertura y las dos victorias); Ambos prepara cuatro. La entrega contiene solo MP4 y la biblioteca reutiliza los coincidentes. Campo utiliza la exportación rápida de 15 segundos y sus escudos aparecen desde el segundo 6.
+3. Pulsa **Continuar al panel** y **Preparar vídeos**, o sube tus MP4: ambas victorias y al menos Campo o Coches. Los controles para mostrar/cortar animaciones y mostrar/ocultar estadísticas de prepartido y postpartido están en **Emisión y OBS**.
+4. Configura la fuente y el selector de estadísticas de Prepartido si los vas a utilizar.
+5. Al pulsar **Iniciar serie**, si hay datos válidos se muestra la previa de estadísticas sin límite de tiempo. Pulsa después **Elegir cinemática e iniciar** para escoger una apertura disponible. Si no hay datos de previa, aparece un aviso y se abre directamente la elección de cinemática. Cancelar permite seguir configurando o mantener la previa en pantalla.
+6. Tras la cinemática continúa el juego. Se conserva el flujo MVP → victoria (en el último partido) → estadísticas y el control manual de las escenas.
+
+Overlay actualizado: rotación de patrocinadores a izquierda/derecha/ambos, posición independiente de repetición y prórroga, siglas de hasta cuatro caracteres cuando el nombre no cabe, correcciones de Compacto y angular, conexión en la cabecera común y botones de vista previa naranjas. Campo incorpora la nueva presentación con relieve y entrada suave, logo opcional de torneo y escudos cuadrados encuadrados sobre el césped. Las referencias de Coches/Victoria están renovadas. Se mantienen excluidos Pausa y el editor visual de Campo.
+
 ## Abrir
 
 La actualización de esta entrega está en **portable/Piruleta Studio/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado. Las compilaciones de desarrollo con `build.ps1` se crean en `portable/Piruleta Studio/`.
@@ -28,8 +52,8 @@ Puedes generar los vídeos con **Blender 4.4 o posterior**, o cargar tus propios
 
 1. Introduce nombre, abreviatura, logo PNG/JPG de hasta 4 MB, color y coche de cada equipo. Equipo A corresponde al lado azul del juego y B al naranja.
 2. Opcionalmente selecciona una calcomanía ZIP o imagen. **Solo Octane, Fennec y Dominus.** Los BodyID del paquete tienen prioridad sobre el nombre de archivo. El coche se selecciona al identificarlo; se rechazan modelos incompatibles. Una imagen sin identificación necesita confirmación manual de compatibilidad; no se puede deducir su mapa UV con certeza y no se convierte entre coches.
-3. Pulsa **Continuar al panel** y elige el BO en **Marcador → Ajustes** antes de iniciar la serie. Se valida y comparte la identidad con todos los elementos. Volver a continuar desde Datos configura una nueva serie y reinicia el resultado; no modifica las tres apps de origen.
-4. En **Panel de control → Blender y animaciones**, elige cómo preparar los cuatro vídeos: selecciona **EEVEE** (rápido, predeterminado) o **CYCLES** (calidad), indica Blender y la carpeta de salida y pulsa **Preparar vídeos · generar solo los que faltan**, o selecciona tus cuatro MP4 y pulsa **Usar estos vídeos**. Se reutilizan los vídeos coincidentes de la biblioteca. Si los cuatro ya están guardados se recuperan al continuar desde Datos y se habilita Iniciar serie sin renderizar. Se lee la duración real de cada vídeo. Los renders nuevos pueden tardar según el ordenador; puedes cancelar y consultar el registro junto a los archivos parciales.
+3. Elige el BO y los ajustes de animaciones en **Configuración de la serie** y pulsa **Continuar al panel**. Se comparte la identidad con todos los elementos. Volver a continuar configura una nueva serie y reinicia el resultado; no modifica las tres apps de origen.
+4. En **Panel de control → Blender y animaciones**, pulsa **Preparar vídeos** para generar la apertura elegida (Campo, Coches o ambas) y las dos victorias, o carga tus MP4 manualmente. Basta una apertura y ambas victorias. Se reutilizan los clips coincidentes de la biblioteca y se lee su duración real. Puedes cancelar la preparación; los archivos de trabajo quedan en la biblioteca interna y la carpeta de entrega recibe solo MP4.
 5. Pulsa **Copiar URL para OBS**. En tu escena de OBS añade una **Fuente de navegador**, pega la dirección y establece **1920 × 1080**. Desactiva las opciones de cerrar la fuente cuando no esté visible y actualizarla al activarse para conservar la precarga de los vídeos.
 6. Coloca esa fuente **encima de la captura de Rocket League**. Puedes mantener la misma escena de OBS durante toda la serie: la URL muestra prepartido, marcador, victoria, estadísticas y cierre automáticamente. Durante el partido el marcador es transparente; las animaciones y las estadísticas ocultan el juego. No necesitas otras fuentes ni contraseña.
 7. Abre Vista del programa para revisar el resultado. Pulsa **Iniciar serie** cuando los equipos estén listos y antes del primer partido.
@@ -42,7 +66,7 @@ Si además quieres cambiar las escenas de OBS, habilita su servidor WebSocket 5 
 
 ## Flujo automático
 
-`Datos → preparación → prepartido → partido → estadísticas (10 s) → siguiente partido`
+`Configuración → preparación → iniciar serie → estadísticas de prepartido (si hay) → elegir cinemática → partido → estadísticas (10 s) → siguiente partido`
 
 Al terminar la serie: `partido → victoria completa del ganador → estadísticas (10 s) → fin de serie`.
 
@@ -223,7 +247,7 @@ La pestaña Cámaras del marcador contiene las opciones Cámara estadísticas y 
 - Cámaras a todo ancho y fondo transparente, conservando la franja del nombre y turbo. En RCK son rectangulares con cabeceras inclinadas.
 - Una única instancia de Piruleta Studio en Windows, tanto desde el launcher como desde el ejecutable.
 
-Abre `Abrir Piruleta Studio.cmd` para usar la 0.8.7. Los enlaces OBS Ninja / VDO.Ninja y los modos de cámara se guardan en los perfiles.
+Abre `Abrir Piruleta Studio.cmd` para usar la 0.9. Los enlaces OBS Ninja / VDO.Ninja y los modos de cámara se guardan en los perfiles.
 
 
 ## Versión 0.8.5
@@ -262,7 +286,7 @@ Marcador → Elementos incorpora Iconos de acciones. Los eventos de gol, asisten
 - Prepartido añade un único botón Mostrar prepartido / Ocultar prepartido. Permite mostrar la previa durante la serie, sin duración fija. Ocultarla devuelve la escena que corresponde al flujo de la serie. Las señales de los partidos y el orden de victoria se siguen procesando mientras está visible.
 - La previa automática durante la preparación conserva su funcionamiento. Si se oculta manualmente, permanece oculta hasta volver a mostrarla. Al elegir Campo o Coches para iniciar la serie, se retira la previa.
 
-Cierra Studio y abre `Abrir Piruleta Studio.cmd` para ejecutar la 0.8.7. La URL de OBS sirve las nuevas pantallas.
+Cierra Studio y abre `Abrir Piruleta Studio.cmd` para ejecutar la 0.9. La URL de OBS sirve las nuevas pantallas.
 
 
 ## Integración de componentes · 25 de noviembre de 2026

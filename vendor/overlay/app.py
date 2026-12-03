@@ -75,12 +75,12 @@ SPONSOR_IMAGE_TYPES = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'imag
 DEFAULT = {
     **normalize_prematch({}),
     'game': 1, 'metrics': DEFAULT_METRICS, 'mvp_delay': 3.0, 'team_mode': 'total',
-    'sponsor_interval': 8, 'sponsor_rotation_count': 3,
+    'sponsor_interval': 8, 'sponsor_rotation_side': 'Izquierda', 'sponsor_replay_side': 'Derecha', 'sponsor_overtime_side': 'Derecha', 'sponsor_rotation_count': 3,
     'show_sponsor_rotation': True, 'show_sponsor_replay': True, 'show_sponsor_overtime': True,
     'sponsors': {slot: {'name': '', 'logo': ''} for slot in SPONSOR_SLOTS},
     'event': '', 'round': '', 'bestof': 5, 'format_selected': False,
-    'teams': [{'name': 'PINK CANDY', 'logo': '', 'short': '', 'wins': 0},
-              {'name': 'GOLDEN POP', 'logo': '', 'short': '', 'wins': 0}],
+    'teams': [{'name': 'PINK CANDY', 'logo': '', 'short': '', 'abbreviation': '', 'wins': 0},
+              {'name': 'GOLDEN POP', 'logo': '', 'short': '', 'abbreviation': '', 'wins': 0}],
     'colors': {'pink': '#fa54b7', 'coral': '#ff8875', 'yellow': '#ffd14c',
                'dark': '#181426', 'text': '#ffffff'},
     'show_logos': True, 'show_players': True, 'show_stats': True, 'stats_style': 'Rectángulo',
@@ -199,6 +199,11 @@ def normalize_config(raw):
     elif raw.get('stats_style') == 'Actual':
         c['stats_style'] = 'Rectángulo'
     c['sponsor_interval'] = max(3, min(60, int(raw.get('sponsor_interval', c['sponsor_interval']))))
+    if raw.get('sponsor_rotation_side') in ('Izquierda', 'Derecha', 'Ambos'):
+        c['sponsor_rotation_side'] = raw['sponsor_rotation_side']
+    for key in ('sponsor_replay_side', 'sponsor_overtime_side'):
+        if raw.get(key) in ('Izquierda', 'Derecha'):
+            c[key] = raw[key]
     sponsors = raw.get('sponsors')
     occupied = [int(slot[8:]) for slot, value in sponsors.items()
                 if isinstance(slot, str) and re.fullmatch(r'rotation[1-9][0-9]*', slot)
@@ -258,6 +263,7 @@ def normalize_config(raw):
         c['teams'][i] = {'name': str(team.get('name', 'EQUIPO'))[:80],
                          'logo': str(team.get('logo', ''))[:MAX_LOGO_DATA_URL_CHARS],
                          'short': str(team.get('short', ''))[:80],
+                         'abbreviation': str(team.get('abbreviation',team.get('short',''))).strip()[:4],
                          'wins': max(0, min(c['bestof']//2+1, int(team.get('wins', 0))))}
     if sum(t['wins'] for t in c['teams']) > c['bestof']:
         raise ValueError('Las victorias superan los partidos del formato. Reinicia la serie antes de cambiarlo.')
@@ -789,8 +795,9 @@ class App:
         canvas.bind('<Configure>', lambda event: canvas.itemconfigure(window, width=event.width))
         content.bind('<Configure>', lambda event: canvas.configure(scrollregion=canvas.bbox('all')))
         self.advertising_canvas = canvas
-        ttk.Label(content, text='Patrocinadores rotativos', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(12, 8))
+        ttk.Label(content, text='Patrocinadores rotativos', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(12, 8))
         self.entry(content, 'Intervalo de rotación (s)', 'sponsor_interval', numeric=(3, 60))
+        self.entry(content, 'Lado de la publicidad', 'sponsor_rotation_side', choices=('Izquierda', 'Derecha', 'Ambos'))
         self.rotation_fields = ttk.Frame(content)
         self.rotation_fields.pack(fill='x')
         sponsor_buttons = ttk.Frame(content)
@@ -799,7 +806,9 @@ class App:
         self.add_sponsor_button.pack(side='left', padx=(0, 10))
         self.remove_sponsor_button = ttk.Button(sponsor_buttons, text='− Quitar último patrocinador', command=self.remove_last_sponsor)
         self.remove_sponsor_button.pack(side='left')
-        ttk.Label(content, text='Patrocinadores de jugadas', font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(0, 8))
+        ttk.Label(content, text='Patrocinadores de jugadas', font=('Segoe UI', 12, 'bold')).pack(anchor='w', pady=(0, 8))
+        self.entry(content, 'Lado en repetición', 'sponsor_replay_side', choices=('Izquierda', 'Derecha'))
+        self.entry(content, 'Lado en prórroga', 'sponsor_overtime_side', choices=('Izquierda', 'Derecha'))
         self.event_sponsor_fields = ttk.Frame(content)
         self.event_sponsor_fields.pack(fill='x')
         self.rebuild_sponsor_rows(self.store.config)
@@ -807,9 +816,9 @@ class App:
                   wraplength=650).pack(anchor='w', pady=(12, 8))
         previews = ttk.Frame(content)
         previews.pack(anchor='w')
-        ttk.Button(previews, text='Vista previa de prórroga',
+        ttk.Button(previews, text='Vista previa de prórroga', style='Preview.TButton',
                    command=lambda: self.preview_sponsor('overtime')).pack(side='left', padx=(0, 8))
-        ttk.Button(previews, text='Vista previa de repetición',
+        ttk.Button(previews, text='Vista previa de repetición', style='Preview.TButton',
                    command=lambda: self.preview_sponsor('replay')).pack(side='left')
         self.bind_advertising_scroll(parent)
 
@@ -827,11 +836,11 @@ class App:
         status = tk.StringVar()
         self.sponsor_vars[slot] = (name, logo)
         ttk.Entry(row, textvariable=name, width=20).pack(side='left', fill='x', expand=True)
-        ttk.Button(row, textvariable=status, style='Control.TButton',
+        ttk.Button(row, textvariable=status, width=9, style='Control.TButton',
                    command=lambda: self.choose_sponsor_logo(logo)).pack(side='left', padx=4)
-        ttk.Button(row, text='Quitar logo', style='Control.TButton', command=lambda: logo.set('')).pack(side='left')
+        ttk.Button(row, text='Quitar', width=9, style='Control.TButton', command=lambda: logo.set('')).pack(side='left')
         def refresh_logo(*_):
-            status.set('Cambiar logo…' if logo.get() else 'Añadir logo…')
+            status.set('Cambiar' if logo.get() else 'Añadir')
         logo.trace_add('write', refresh_logo)
         refresh_logo()
         self.bind_advertising_scroll(row)
@@ -960,6 +969,8 @@ class App:
                     raw[k] = v.get()
                 for i in range(2):
                     raw['teams'][i]['name'] = self.team_vars[i]['name'].get()
+                    if 'abbreviation' in self.team_vars[i]:
+                        raw['teams'][i]['abbreviation'] = self.team_vars[i]['abbreviation'].get()
                 if hasattr(self, 'panel_vars'):
                     raw['panels'] = {k: [v.get() for v in values] for k, values in self.panel_vars.items()}
                 if hasattr(self, 'camera_vars'):
@@ -997,6 +1008,8 @@ class App:
             var.set(self.palette_labels[c['panel_colors'][key]])
         for i in range(2):
             self.team_vars[i]['name'].set(c['teams'][i]['name'])
+            if 'abbreviation' in self.team_vars[i]:
+                self.team_vars[i]['abbreviation'].set(c['teams'][i].get('abbreviation',c['teams'][i].get('short','')[:4]))
         for k, values in getattr(self, 'panel_vars', {}).items():
             for j, v in enumerate(values):
                 v.set(c['panels'][k][j])

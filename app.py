@@ -16,7 +16,7 @@ from tkinter import ttk, filedialog, colorchooser, messagebox
 from pathlib import Path
 import webbrowser
 
-from studio import Studio, GameConnection, defaults, validate, detect_decal, fingerprint, CARS
+from studio import Studio, GameConnection, defaults, validate, detect_decal, fingerprint, CARS, valid_media_keys
 from server import make_server
 from render import prepare, cached_clips, load_preparation
 from library import Library
@@ -42,7 +42,7 @@ class App:
         self.library = Library(library_dir or LIBRARY)
         self.profile_fingerprints = set()
         self.legacy_fingerprints = set()
-        root.title('Piruleta Studio 0.8.7 · Control de retransmisión')
+        root.title('Piruleta Studio 0.9 · Control de retransmisión')
         self.icon_image = tk.PhotoImage(master=root, file=str(ROOT/'vendor/branding/piruleta.png'))
         root.iconphoto(True, self.icon_image)
         if os.name == 'nt':
@@ -76,6 +76,8 @@ class App:
         self.game = GameConnection(self.store)
         self.media = {}
         self.profile = None
+        self.awaiting_opening = False
+        self.loaded_marker_settings = None
         self.events = queue.Queue()
         self.cancelled = threading.Event()
         self.render_thread = None
@@ -106,7 +108,7 @@ class App:
         self.control = ttk.Frame(self.control_tab, padding=12)
         self.control.pack(fill='both', expand=True)
         self.category_pages = {}
-        self.tabs.add(self.setup_tab, text='  1 · Datos de los equipos  ')
+        self.tabs.add(self.setup_tab, text='  1 · Configuración de la serie  ')
         self.tabs.add(self.control_tab, text='  2 · Panel de control  ', state='disabled')
         def wheel(event):
             if event.widget.winfo_class() in ('TCombobox', 'TSpinbox', 'Text'):
@@ -121,7 +123,7 @@ class App:
         ttk.Label(root, textvariable=self.status, background='#14121e', foreground='#b6a9c8').pack(fill='x', padx=24, pady=(0, 12))
         ttk.Label(
             root,
-            text='Versión 0.8.7\nAplicación desarrollada por Bruno Reboredo Álvarez',
+            text='Versión 0.9\nAplicación desarrollada por Bruno Reboredo Álvarez',
             justify='right', background='#14121e', foreground='#b6a9c8', font=('Segoe UI', 8),
         ).pack(anchor='e', padx=24, pady=(0, 10))
         root.protocol('WM_DELETE_WINDOW', self.close)
@@ -161,7 +163,7 @@ class App:
         with self.store.lock:
             for i, fields in enumerate(self.fields):
                 team = self.store.config['teams'][i]
-                team.update(name=fields['name'].get().strip(), short=fields['short'].get().strip())
+                team.update(name=fields['name'].get().strip(), short=fields['short'].get().strip(), abbreviation=fields['short'].get().strip()[:4])
                 path = Path(fields['logo'].get())
                 logo = ''
                 try:
@@ -177,6 +179,7 @@ class App:
                 if re.fullmatch(r'#[0-9a-fA-F]{6}', color):
                     self.store.config['colors']['pink' if i == 0 else 'yellow'] = color
                 self.marker.team_vars[i]['name'].set(team['name'])
+                self.marker.team_vars[i]['abbreviation'].set(team['abbreviation'])
         self.marker.sync_colors()
         self.marker.refresh_match_controls()
 
@@ -201,12 +204,66 @@ class App:
             self.entry(box, 'Calcomanía', fields['skin'], 5, lambda i=i: self.pick_team(i, 'skin'))
             ttk.Button(box, text='Confirmar coche de la calcomanía', command=lambda i=i: self.confirm_skin(i)).grid(row=6, column=0, columnspan=3, sticky='w', pady=6)
         ttk.Label(self.setup, text='* Obligatorio. Calcomanías opcionales: solo Octane, Fennec y Dominus. ZIP o imagen; sin conversión entre coches.', wraplength=1080).pack(anchor='w', pady=12)
+        series = ttk.LabelFrame(self.setup,text='Serie')
+        series.pack(fill='x',pady=8)
+        ttk.Label(series,text='Formato').pack(side='left')
+        self.setup_format = tk.StringVar(value='')
+        format_choice = ttk.Combobox(series,textvariable=self.setup_format,values=[f'BO{n}' for n in (1,2,3,4,5,7)],state='readonly',width=8)
+        format_choice.pack(side='left',padx=10)
+        def select_format(event=None):
+            self.vars['bestof'].set(self.setup_format.get()[2:])
+            self.vars['format_selected'].set('True')
+        format_choice.bind('<<ComboboxSelected>>',select_format)
+        self.build_animation_settings(self.setup)
         buttons = ttk.Frame(self.setup)
         buttons.pack(fill='x', pady=14)
-        ttk.Button(buttons, text='Guardar equipos…', command=self.save).pack(side='left')
-        ttk.Button(buttons, text='Cargar equipos…', command=self.load).pack(side='left', padx=8)
+        ttk.Button(buttons, text='Guardar configuración…', command=self.save).pack(side='left')
+        ttk.Button(buttons, text='Cargar configuración…', command=self.load).pack(side='left', padx=8)
         self.continue_button = ttk.Button(buttons, text='Continuar al panel →', style='Accent.TButton', command=self.configure)
         self.continue_button.pack(side='right')
+
+    def build_animation_settings(self, parent):
+        prep = ttk.LabelFrame(parent,text='Preparación de animaciones')
+        prep.pack(fill='x',pady=12)
+        prep.columnconfigure(1, weight=1)
+        self.entry(prep, 'Aplicación Blender', self.vars['blender'], 0, self.pick_blender)
+        self.entry(prep, 'Guardar animaciones en', self.vars['render_folder'], 1, self.pick_render_folder)
+        ttk.Label(prep, text='Modo de render').grid(row=2, column=0, sticky='w', pady=8)
+        mode = ttk.Combobox(prep, textvariable=self.vars['render_engine'], values=('EEVEE', 'CYCLES'), state='readonly', width=14)
+        mode.grid(row=2, column=1, sticky='w')
+        ttk.Label(prep, text='EEVEE: rápido · CYCLES: calidad').grid(row=2, column=2, sticky='w')
+        ttk.Label(prep, text='Estadio · Campo rápido').grid(row=5, column=0, sticky='w')
+        stadium = ttk.Combobox(prep, textvariable=self.vars['stadium'], values=('Champions Field','Mannfield','Estadio DFH'), state='readonly')
+        stadium.grid(row=5, column=1, sticky='ew', pady=8)
+        self.entry(prep, 'Texto inicial de Campo', self.vars['field_title'], 9)
+        self.entry(prep, 'Segundo texto de Campo', self.vars['field_subtitle'], 10)
+        ttk.Label(prep, text='Texto de victoria').grid(row=7, column=0, sticky='w')
+        self.victory_text = ttk.Entry(prep, textvariable=self.vars['victory_header'])
+        self.victory_text.grid(row=7, column=1, sticky='ew', pady=8)
+        ttk.Label(prep,text='Acabado común de los coches').grid(row=6,column=0,sticky='w')
+        finish=ttk.Combobox(prep,textvariable=self.vars['paint_finish'],values=FINISHES,state='readonly')
+        finish.grid(row=6,column=1,sticky='ew',pady=8)
+        ttk.Label(prep,text='No modifica calcomanías personalizadas.').grid(row=6,column=2,sticky='w')
+
+        ttk.Label(prep,text='Aperturas a preparar').grid(row=11,column=0,sticky='w',pady=8)
+        ttk.Combobox(prep,textvariable=self.vars['opening_mode'],values=('Campo','Coches','Ambos'),state='readonly').grid(row=11,column=1,sticky='ew')
+        ttk.Label(prep,text='Siempre se preparan las dos victorias.').grid(row=11,column=2,sticky='w',padx=8)
+        self.entry(prep,'Logo del torneo en Campo',self.vars['field_logo'],12,self.pick_field_logo)
+        for row,key,title in [(13,'field_relief','Relieve discreto en los textos'),(14,'field_motion','Entrada suave con desplazamiento')]:
+            ttk.Checkbutton(prep,text=title,variable=self.vars[key],onvalue='True',offvalue='False',style='Marker.TCheckbutton').grid(row=row,column=0,columnspan=3,sticky='w',pady=4)
+        for row,prefix,label in [(15,'field_title','Texto inicial'),(16,'field_subtitle','Segundo texto')]:
+            ttk.Label(prep,text=label+' · formato').grid(row=row,column=0,sticky='w',pady=8)
+            line=ttk.Frame(prep);line.grid(row=row,column=1,columnspan=2,sticky='ew')
+            ttk.Spinbox(line,from_=16,to=200,textvariable=self.vars[prefix+'_size'],width=5).pack(side='left')
+            ttk.Combobox(line,textvariable=self.vars[prefix+'_align'],values=('Izquierda','Centrado','Derecha'),state='readonly',width=9).pack(side='left',padx=4)
+            ttk.Combobox(line,textvariable=self.vars[prefix+'_style'],values=('Negrita','Normal'),state='readonly',width=9).pack(side='left',padx=4)
+            ttk.Entry(line,textvariable=self.vars[prefix+'_color'],width=10).pack(side='left',padx=4)
+        ttk.Label(prep,text='Tamaño 16–200 px · alineación izquierda/centro/derecha · negrita/normal · color hexadecimal. Cambia estos datos y pulsa Continuar al panel.',wraplength=1050).grid(row=17,column=0,columnspan=3,sticky='w',pady=10)
+
+    def pick_field_logo(self):
+        path=filedialog.askopenfilename(filetypes=[('Logo PNG/JPG/WebP','*.png *.jpg *.jpeg *.webp')])
+        if path:
+            self.vars['field_logo'].set(path)
 
     def build_control(self):
         top = ttk.Frame(self.control)
@@ -214,12 +271,13 @@ class App:
         ttk.Label(top, textvariable=self.phase, font=('Segoe UI', 17, 'bold'), background='#14121e').pack(side='left')
         self.start_button = ttk.Button(top, text='Iniciar serie', command=self.start, state='disabled', style='Accent.TButton')
         self.start_button.pack(side='right')
-        ttk.Button(top, text='Vista del programa', command=lambda: self.marker.open_browser(self.url+'/program')).pack(side='right', padx=8)
         connection = ttk.LabelFrame(self.control, text='Una única URL para OBS · fuente de navegador de 1920 × 1080')
         connection.pack(fill='x', pady=(0, 10))
         self.program_url = tk.StringVar(value=self.url+'/program')
         ttk.Entry(connection, textvariable=self.program_url, state='readonly').pack(side='left', fill='x', expand=True, padx=(0, 10))
-        ttk.Button(connection, text='Copiar URL para OBS', command=self.copy_url).pack(side='right')
+        ttk.Button(connection, text='Copiar URL para OBS', command=self.copy_url,width=20).pack(side='right',padx=4)
+        ttk.Button(connection,text='Vista del programa',style='PreviewControl.TButton',command=lambda:self.marker.open_browser(self.url+'/program'),width=20).pack(side='right',padx=4)
+        ttk.Button(connection,text='Conectar al juego',command=lambda:self.marker.setup_game_api(),width=20).pack(side='right',padx=4)
         self.categories = ttk.Notebook(self.control)
         self.categories.pack(fill='both', expand=True)
         pages = {}
@@ -229,44 +287,14 @@ class App:
             self.category_pages[str(page)] = canvas
             pages[key] = inner
         self.marker = MarkerPanel(pages['marker'], self)
+        ttk.Style(self.root).configure('PreviewControl.TButton', background='#F26722', foreground='white')
         self.build_animation_controls(pages['blender'])
         self.build_stats_controls(pages['stats'])
         self.build_program_controls(pages['program'])
 
     def build_animation_controls(self, parent):
-        view = ttk.LabelFrame(parent, text='Mostrar animaciones en la emisión')
-        view.pack(fill='x', pady=8)
-        for key in ('field', 'pre', 'victory0', 'victory1'):
-            ttk.Button(view, text=LABELS[key], command=lambda k=key: self.force(k)).pack(side='left', padx=4)
-        ttk.Button(view, text='Cortar animación', command=lambda: self.store.duration('cut')).pack(side='left', padx=10)
-
         prep = ttk.LabelFrame(parent, text='Generar animaciones con Blender')
         prep.pack(fill='x', pady=(0, 12))
-        prep.columnconfigure(1, weight=1)
-        self.entry(prep, 'Aplicación Blender', self.vars['blender'], 0, self.pick_blender)
-        self.entry(prep, 'Guardar animaciones en', self.vars['render_folder'], 1, self.pick_render_folder)
-        ttk.Label(prep, text='Modo de render').grid(row=2, column=0, sticky='w', pady=8)
-        mode = ttk.Combobox(prep, textvariable=self.vars['render_engine'], values=('EEVEE', 'CYCLES'), state='readonly', width=14)
-        mode.grid(row=2, column=1, sticky='w')
-        mode.bind('<<ComboboxSelected>>', self.change_engine)
-        ttk.Label(prep, text='EEVEE: rápido · CYCLES: calidad').grid(row=2, column=2, sticky='w')
-        ttk.Label(prep, text='Estadio · Campo rápido').grid(row=5, column=0, sticky='w')
-        stadium = ttk.Combobox(prep, textvariable=self.vars['stadium'], values=('Champions Field','Mannfield','Estadio DFH'), state='readonly')
-        stadium.grid(row=5, column=1, sticky='ew', pady=8)
-        stadium.bind('<<ComboboxSelected>>', self.change_stadium)
-        self.entry(prep, 'Texto inicial de Campo', self.vars['field_title'], 9)
-        self.entry(prep, 'Segundo texto de Campo', self.vars['field_subtitle'], 10)
-        ttk.Button(prep, text='Aplicar Campo', command=self.change_stadium).grid(row=10, column=2, padx=8)
-        ttk.Label(prep, text='Texto de victoria').grid(row=7, column=0, sticky='w')
-        self.victory_text = ttk.Entry(prep, textvariable=self.vars['victory_header'])
-        self.victory_text.grid(row=7, column=1, sticky='ew', pady=8)
-        self.victory_text.bind('<Return>', self.change_victory_header)
-        ttk.Button(prep, text='Aplicar texto', command=self.change_victory_header).grid(row=7, column=2, padx=8)
-        ttk.Label(prep,text='Acabado común de los coches').grid(row=6,column=0,sticky='w')
-        finish=ttk.Combobox(prep,textvariable=self.vars['paint_finish'],values=FINISHES,state='readonly')
-        finish.grid(row=6,column=1,sticky='ew',pady=8)
-        finish.bind('<<ComboboxSelected>>',self.change_finish)
-        ttk.Label(prep,text='No modifica calcomanías personalizadas.').grid(row=6,column=2,sticky='w')
         row = ttk.Frame(prep)
         row.grid(row=3, column=0, columnspan=3, sticky='ew', pady=10)
         self.render_button = ttk.Button(row, text='Preparar vídeos · generar solo los que faltan', command=self.render, style='Accent.TButton')
@@ -279,7 +307,7 @@ class App:
         references.grid(row=8, column=0, columnspan=3, sticky='w', pady=8)
         ttk.Label(references, text='Referencias visuales:').pack(side='left')
         for filename, label in [('Plantilla.png', 'Coches'), ('Victoria.png', 'Victoria')]:
-            ttk.Button(references, text=label, command=lambda name=filename: self.show_animation_reference(name)).pack(side='left', padx=6)
+            ttk.Button(references, text=label, style='PreviewControl.TButton', command=lambda name=filename: self.show_animation_reference(name)).pack(side='left', padx=6)
         library = ttk.LabelFrame(parent, text='Biblioteca local de logos, calcomanías y vídeos')
         library.pack(fill='x', pady=(0, 12))
         ttk.Label(library, text=str(self.library.root), wraplength=980).pack(anchor='w')
@@ -295,7 +323,7 @@ class App:
         self.video_fields = {key: tk.StringVar() for key in ('field', 'pre', 'victory0', 'victory1')}
         for row, (key, title) in enumerate((('field', 'Campo'), ('pre', 'Coches'), ('victory0', 'Victoria equipo A'), ('victory1', 'Victoria equipo B'))):
             self.entry(manual, title, self.video_fields[key], row, lambda k=key: self.pick_video(k))
-        ttk.Label(manual, text='Selecciona cuatro MP4 con vídeo H.264. La duración de cada animación se detecta automáticamente. '
+        ttk.Label(manual, text='Selecciona ambas victorias y al menos una apertura, Campo o Coches, en MP4 H.264. La duración de cada animación se detecta automáticamente. '
                   'Comprueba que cada victoria corresponde al equipo A/B de los datos iniciales.', wraplength=980).grid(row=4, column=0, columnspan=3, sticky='w', pady=10)
         ttk.Button(manual, text='Usar estos vídeos', command=self.use_manual_videos, style='Accent.TButton').grid(row=5, column=0, columnspan=3, sticky='w')
         self.video_summary = tk.StringVar(value='Sin vídeos preparados. Puedes generarlos o seleccionar los tuyos.')
@@ -333,10 +361,6 @@ class App:
         ttk.Spinbox(row, from_=1, to=300, textvariable=self.stats_duration, width=7).pack(side='left', padx=10)
         ttk.Button(row, text='Aplicar duración', command=self.apply_stats_options).pack(side='left')
         ttk.Label(box, text='Aparecen automáticamente después de cada partido. En el último: MVP → victoria → estadísticas.', wraplength=980).pack(anchor='w', pady=8)
-        row = ttk.Frame(box)
-        row.pack(fill='x', pady=10)
-        ttk.Button(row, text='Mostrar hasta que las quite', command=lambda: self.show_statistics(False)).pack(side='left')
-        ttk.Button(row, text='Ocultar estadísticas', command=self.store.hide_stats, style='Accent.TButton').pack(side='left', padx=8)
         comparison = ttk.Frame(box)
         comparison.pack(fill='x', pady=8)
         ttk.Label(comparison, text='Comparativa central').pack(side='left', padx=(0, 10))
@@ -408,6 +432,21 @@ class App:
             self.metric_order.selection_set(j)
 
     def build_program_controls(self, parent):
+        view = ttk.LabelFrame(parent, text='Mostrar animaciones en la emisión')
+        view.pack(fill='x', pady=8)
+        for key in ('field', 'pre', 'victory0', 'victory1'):
+            ttk.Button(view, text=LABELS[key], command=lambda k=key: self.force(k)).pack(side='left', padx=4)
+        ttk.Button(view, text='Cortar animación', command=lambda: self.store.duration('cut')).pack(side='left', padx=10)
+
+        stats = ttk.LabelFrame(parent, text='Mostrar estadísticas en la emisión')
+        stats.pack(fill='x', pady=(0, 12))
+        self.prematch_panel.build_visibility_control(stats)
+        row = ttk.Frame(stats)
+        row.pack(fill='x', pady=8)
+        ttk.Label(row, text='Postpartido').pack(side='left', padx=(0, 10))
+        ttk.Button(row, text='Mostrar hasta que las quite', command=lambda: self.show_statistics(False)).pack(side='left')
+        ttk.Button(row, text='Ocultar estadísticas', command=self.store.hide_stats, style='Accent.TButton').pack(side='left', padx=8)
+
         scenes = ttk.LabelFrame(parent, text='Control de la emisión')
         scenes.pack(fill='x', pady=(0, 12))
         for key in ('game', 'complete'):
@@ -523,13 +562,13 @@ class App:
         try:
             clips = cached_clips(self.profile, self.library.root)
             count = sum(clip is not None for clip in clips.values())
-            if count == 4:
+            if count == len(clips):
                 self.accept_manifest(dict(fingerprint=fingerprint(self.profile), source='library',
                                           engine=self.profile.get('render_engine', 'EEVEE'),
                                           files={key: clip['path'] for key, clip in clips.items()}, reused=list(clips)))
-                self.note.set('Los cuatro vídeos coinciden con la biblioteca y están listos. No hace falta renderizar.')
+                self.note.set('Los vídeos elegidos coinciden con la biblioteca y están listos. No hace falta renderizar.')
             else:
-                self.video_summary.set(f'Biblioteca: {count}/4 vídeos disponibles para '+self.profile.get('render_engine', 'EEVEE')+
+                self.video_summary.set(f'Biblioteca: {count}/{len(clips)} vídeos disponibles para '+self.profile.get('render_engine', 'EEVEE')+
                                        '. Preparar vídeos generará únicamente los que faltan.')
         except Exception as exc:
             self.error(exc)
@@ -581,16 +620,28 @@ class App:
 
     def populate(self, profile):
         for key, var in self.vars.items():
-            var.set(str(profile.get(key, profile.get('event', defaults()['event']) if key == 'victory_header' else defaults().get(key, var.get()))))
+            value = profile.get(key, profile.get('event', defaults()['event']) if key == 'victory_header' else defaults().get(key, var.get()))
+            if key.endswith('_align'):
+                value = {'left':'Izquierda','center':'Centrado','right':'Derecha'}.get(value,value)
+            elif key.endswith('_style'):
+                value = {'bold':'Negrita','regular':'Normal'}.get(value,value)
+            var.set(str(value))
+        if hasattr(self,'setup_format'):
+            self.setup_format.set(f"BO{profile['bestof']}" if profile.get('format_selected',False) else '')
         for fields, team in zip(self.fields, profile['teams']):
             for key, var in fields.items():
                 var.set(team.get(key, ''))
 
     def collect(self):
         profile = {key: var.get() for key, var in self.vars.items()}
-        for key in ('bestof', 'obs_port', 'api_port'):
+        for key in ('bestof', 'obs_port', 'api_port','field_title_size','field_subtitle_size'):
             profile[key] = int(profile[key])
-        profile['format_selected'] = profile.get('format_selected') == 'True'
+        for key in ('field_title_align','field_subtitle_align'):
+            profile[key] = {'Izquierda':'left','Centrado':'center','Derecha':'right'}.get(profile[key],profile[key])
+        for key in ('field_title_style','field_subtitle_style'):
+            profile[key] = {'Negrita':'bold','Normal':'regular'}.get(profile[key],profile[key])
+        for key in ('format_selected','field_relief','field_motion'):
+            profile[key] = profile.get(key) == 'True'
         profile['teams'] = [{k: v.get() for k, v in fields.items()} for fields in self.fields]
         return profile
 
@@ -630,21 +681,33 @@ class App:
         if path:
             self.vars['blender'].set(path)
 
+    def marker_settings(self):
+        excluded={'teams','bestof','game','format_selected','api_port'}
+        settings={k:copy.deepcopy(v) for k,v in self.store.config.items() if k not in excluded}
+        settings['colors']={k:v for k,v in settings['colors'].items() if k not in ('pink','yellow')}
+        return settings
+
     def save(self):
         try:
             profile = self.collect()
-            path = filedialog.asksaveasfilename(defaultextension='.json', filetypes=[('Datos de los equipos', '*.json')])
+            profile['marker_settings'] = copy.deepcopy(self.loaded_marker_settings if self.loaded_marker_settings is not None else self.marker_settings())
+            path = filedialog.asksaveasfilename(defaultextension='.json', filetypes=[('Configuración de la serie', '*.json')])
             if path:
                 Path(path).write_text(json.dumps(profile, ensure_ascii=False, indent=2), encoding='utf-8')
         except Exception as exc:
             self.error(exc)
 
     def load(self):
-        path = filedialog.askopenfilename(filetypes=[('Datos de los equipos', '*.json')])
+        path = filedialog.askopenfilename(filetypes=[('Configuración de la serie', '*.json')])
         if path:
             try:
                 profile = json.loads(Path(path).read_text(encoding='utf-8-sig'))
-                self.populate(validate(profile))
+                validated=validate(profile)
+                settings=profile.get('marker_settings')
+                if settings is not None and not isinstance(settings,dict):
+                    raise ValueError('Los ajustes del marcador deben ser un objeto.')
+                self.loaded_marker_settings=copy.deepcopy(settings)
+                self.populate(validated)
             except Exception as exc:
                 self.error(exc)
 
@@ -660,7 +723,17 @@ class App:
             self.legacy_fingerprints.add(fingerprint(profile, include_stadium=False))
             self.populate(profile)
             self.profile = profile
+            self.awaiting_opening = False
+            self.start_button.configure(text='Iniciar serie')
+            settings=copy.deepcopy(self.loaded_marker_settings if self.loaded_marker_settings is not None else self.marker_settings())
             self.store.configure(profile)
+            if settings:
+                from vendor.overlay.app import normalize_config
+                base=copy.deepcopy(self.store.config)
+                base.update({k:v for k,v in settings.items() if k not in ('teams','bestof','game','format_selected','api_port','colors')})
+                base['colors'].update({k:v for k,v in settings.get('colors',{}).items() if k not in ('pink','yellow')})
+                self.store.config=normalize_config(base)
+            self.loaded_marker_settings=None
             self.media.clear()
             self.start_button.configure(state='disabled')
             self.game.connect(profile['api_port'])
@@ -670,7 +743,7 @@ class App:
             for variable in self.video_fields.values():
                 variable.set('')
             self.video_summary.set('Sin vídeos preparados para esta serie.')
-            self.note.set('Datos sincronizados. Prepara los cuatro vídeos antes de iniciar la serie.')
+            self.note.set('Datos sincronizados. Prepara los vídeos elegidos antes de iniciar la serie.')
             self.check_library()
         except Exception as exc:
             self.error(exc)
@@ -679,12 +752,18 @@ class App:
         if not self.profile:
             self.error('Completa los datos de la nueva serie antes de preparar vídeos.')
             return
+        try:
+            if fingerprint(validate(self.collect())) != fingerprint(self.profile):
+                self.error('Hay cambios en Configuración de la serie. Pulsa Continuar al panel para aplicarlos antes de preparar vídeos.')
+                return
+        except (ValueError,OSError) as exc:
+            self.error(exc)
+            return
         if self.store.armed:
             self.error('Configura una nueva serie antes de volver a preparar sus escenas.')
             return
         if self.render_thread and self.render_thread.is_alive():
             return
-        self.store.begin_prematch()
         self.cancelled.clear()
         if self.vars['victory_header'].get().strip() != self.profile.get('victory_header', self.profile['event']):
             self.change_victory_header()
@@ -719,19 +798,18 @@ class App:
         self.render_thread.start()
 
     def accept_manifest(self, manifest):
-        allowed = self.profile_fingerprints | {fingerprint(self.profile)}
+        allowed = self.profile_fingerprints | {fingerprint(self.profile), fingerprint(self.profile,include_animation_options=False),fingerprint(self.profile,include_stadium=False,include_animation_options=False)}
         if 'field' not in manifest['files']:
             allowed |= self.legacy_fingerprints | {fingerprint(self.profile, include_stadium=False)}
         if manifest['fingerprint'] not in allowed:
             raise ValueError('La preparación corresponde a otros datos. Vuelve a generar los vídeos.')
-        if set(manifest['files']) not in ({'pre','victory0','victory1'}, {'field','pre','victory0','victory1'}):
-            raise ValueError('La preparación está incompleta. Se necesitan los cuatro vídeos.')
+        if not valid_media_keys(manifest['files']):
+            raise ValueError('Se necesitan ambas victorias y al menos una apertura: Campo o Coches.')
         durations = {key: mp4_duration(path) for key, path in manifest['files'].items()}
         updated = copy.deepcopy(manifest)
         updated.update(durations=durations, version=uuid.uuid4().hex)
         self.media.clear()
         self.media.update(updated)
-        self.store.begin_prematch()
         with self.store.lock:
             self.store.scene_seconds = durations
         for key, path in updated['files'].items():
@@ -741,7 +819,7 @@ class App:
             origin += ' · '+updated['engine']
         self.video_summary.set(origin+' lista · '+ ' / '.join(LABELS[k]+f': {v:.2f} s' for k,v in durations.items()))
         self.start_button.configure(state='normal')
-        self.note.set('Los cuatro vídeos están listos. Ya puedes iniciar la serie.')
+        self.note.set('Los vídeos están listos. Ya puedes iniciar la serie.')
 
     def load_manifest(self):
         if self.store.armed or (self.render_thread and self.render_thread.is_alive()):
@@ -785,6 +863,16 @@ class App:
         if not self.store.config.get('format_selected'):
             self.error('Selecciona el formato de la serie en Marcador antes de iniciarla.')
             return
+        if not self.awaiting_opening:
+            try:
+                self.store.set_prematch_visibility(True)
+            except ValueError:
+                messagebox.showwarning('Prepartido no disponible','No hay estadísticas de prepartido listas. Puedes elegir la cinemática inicial.',parent=self.root)
+            else:
+                self.awaiting_opening = True
+                self.start_button.configure(text='Elegir cinemática e iniciar')
+                self.note.set('Prepartido en pantalla. Cuando quieras continuar, pulsa Elegir cinemática e iniciar.')
+                return
         opening = self.choose_opening()
         if opening is None:
             return
@@ -792,6 +880,8 @@ class App:
             self.error('Falta el vídeo de Campo. Prepáralo o súbelo antes de elegir esta apertura.')
             return
         self.store.start(opening)
+        self.awaiting_opening = False
+        self.start_button.configure(text='Iniciar serie')
         self.start_button.configure(state='disabled')
         self.note.set('Serie iniciada. Las escenas seguirán los finales de partido del juego.')
 
