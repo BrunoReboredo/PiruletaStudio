@@ -2,6 +2,8 @@
 
 Versión actual: **0.9** · 3 de diciembre de 2026.
 
+Piruleta Studio es una aplicación de escritorio para Windows que reúne las animaciones, el marcador y las estadísticas de una retransmisión de Rocket League. Permite configurar los equipos y la serie, preparar o cargar vídeos y controlar lo que aparece en OBS desde un único panel.
+
 ## Índice
 
 - [Abrir](#abrir)
