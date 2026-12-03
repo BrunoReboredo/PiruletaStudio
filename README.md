@@ -2,6 +2,51 @@
 
 Versión actual: **0.9** · 3 de diciembre de 2026.
 
+## Introducción
+
+Piruleta Studio es una aplicación de escritorio para Windows que reúne las animaciones, el marcador y las estadísticas de una retransmisión de Rocket League. Permite configurar los equipos y la serie, preparar o cargar vídeos y controlar lo que aparece en OBS desde un único panel.
+
+La integración con OBS utiliza una sola fuente de navegador. Durante la serie, la app coordina la cinemática inicial, el marcador del juego, la victoria y las estadísticas; los controles de **Emisión y OBS** permiten intervenir manualmente cuando sea necesario. Puedes generar las animaciones con Blender o utilizar tus propios vídeos MP4.
+
+## Índice
+
+- [Novedades de la versión 0.9](#novedades-de-la-versión-09)
+- [Novedades de la versión 0.8.7](#novedades-de-la-versión-087)
+- [Configurar y emitir una serie](#configurar-y-emitir-una-serie)
+- [Abrir](#abrir)
+- [Preparar una serie](#preparar-una-serie)
+  - [Control opcional de escenas de OBS](#control-opcional-de-escenas-de-obs)
+- [Flujo automático](#flujo-automático)
+- [Categorías del panel de control](#categorías-del-panel-de-control)
+  - [Marcador](#marcador)
+  - [Blender y animaciones](#blender-y-animaciones)
+  - [Estadísticas](#estadísticas)
+  - [Emisión y OBS](#emisión-y-obs)
+- [Rocket League y OBS](#rocket-league-y-obs)
+- [Desarrollo y validación](#desarrollo-y-validación)
+- [Versión 0.5](#versión-05)
+- [Versión 0.6](#versión-06)
+- [Versión 0.6.1](#versión-061)
+- [Estadísticas actualizadas](#estadísticas-actualizadas)
+- [Versión 0.7 · integración de las tres apps](#versión-07--integración-de-las-tres-apps)
+- [Versión 0.8 · novedades de Animaciones, Overlay y Estadísticas](#versión-08--novedades-de-animaciones-overlay-y-estadísticas)
+- [0.8.3](#083)
+- [Cámaras · 0.8.3](#cámaras--083)
+- [Actualización 0.8.4](#actualización-084)
+- [Versión 0.8.5](#versión-085)
+- [Prepartido estadístico e iconos de acciones](#prepartido-estadístico-e-iconos-de-acciones)
+- [Versión 0.8.6](#versión-086)
+- [Integración de componentes · 25 de noviembre de 2026](#integración-de-componentes--25-de-noviembre-de-2026)
+  - [Overlay actual](#overlay-actual)
+  - [Animations 1.4.2](#animations-142)
+  - [Métricas de Postpartido](#métricas-de-postpartido)
+- [MMR medio oficial en Prepartido](#mmr-medio-oficial-en-prepartido)
+  - [Equipos y selección de Prepartido](#equipos-y-selección-de-prepartido)
+- [Selector limitado de Prepartido](#selector-limitado-de-prepartido)
+- [Controles de equipos y animaciones](#controles-de-equipos-y-animaciones)
+- [Historial](#historial)
+- [Contribuidores](#contribuidores)
+
 ### Novedades de la versión 0.9
 
 - Primera pestaña **Configuración de la serie**, con equipos, BO y todos los datos de preparación de animaciones.
