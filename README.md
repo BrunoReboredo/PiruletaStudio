@@ -2,75 +2,85 @@
 
 Versión actual: **0.9** · 3 de diciembre de 2026.
 
-## Introducción
-
-Piruleta Studio es una aplicación de escritorio para Windows que reúne las animaciones, el marcador y las estadísticas de una retransmisión de Rocket League. Permite configurar los equipos y la serie, preparar o cargar vídeos y controlar lo que aparece en OBS desde un único panel.
-
-La integración con OBS utiliza una sola fuente de navegador. Durante la serie, la app coordina la cinemática inicial, el marcador del juego, la victoria y las estadísticas; los controles de **Emisión y OBS** permiten intervenir manualmente cuando sea necesario. Puedes generar las animaciones con Blender o utilizar tus propios vídeos MP4.
-
 ## Índice
 
-- [Introducción](#introducción)
-- [Configurar y emitir una serie](#configurar-y-emitir-una-serie)
 - [Abrir](#abrir)
-- [Preparar una serie](#preparar-una-serie)
-  - [Control opcional de escenas de OBS](#control-opcional-de-escenas-de-obs)
+  - [Para qué sirve la app](#para-qué-sirve-la-app)
+- [Rocket League y OBS](#rocket-league-y-obs)
 - [Flujo automático](#flujo-automático)
+  - [Control opcional de escenas de OBS](#control-opcional-de-escenas-de-obs)
+- [Configurar la serie](#configurar-la-serie)
 - [Categorías del panel de control](#categorías-del-panel-de-control)
   - [Marcador](#marcador)
   - [Blender y animaciones](#blender-y-animaciones)
   - [Estadísticas](#estadísticas)
   - [Emisión y OBS](#emisión-y-obs)
-- [Rocket League y OBS](#rocket-league-y-obs)
-- [Desarrollo y validación](#desarrollo-y-validación)
 - [Historial](#historial)
 - [Contribuidores](#contribuidores)
 
-## Configurar y emitir una serie
-1. En **Configuración de la serie**, rellena los clubes, el formato y los datos de las animaciones: ruta de Blender, carpeta de entrega, EEVEE/Cycles, acabado, estadio, textos de Campo y Victoria, logo opcional de Campo y formato de los textos (tamaño, alineación, estilo, color, relieve y entrada suave).
-2. Elige **Campo**, **Coches** o **Ambos**. Campo y Coches preparan tres MP4 (una apertura y las dos victorias); Ambos prepara cuatro. La entrega contiene solo MP4 y la biblioteca reutiliza los coincidentes. Campo utiliza la exportación rápida de 15 segundos y sus escudos aparecen desde el segundo 6.
-3. Pulsa **Continuar al panel** y **Preparar vídeos**, o sube tus MP4: ambas victorias y al menos Campo o Coches. Los controles para mostrar/cortar animaciones y mostrar/ocultar estadísticas de prepartido y postpartido están en **Emisión y OBS**.
-4. Configura la fuente y el selector de estadísticas de Prepartido si los vas a utilizar.
-5. Al pulsar **Iniciar serie**, si hay datos válidos se muestra la previa de estadísticas sin límite de tiempo. Pulsa después **Elegir cinemática e iniciar** para escoger una apertura disponible. Si no hay datos de previa, aparece un aviso y se abre directamente la elección de cinemática. Cancelar permite seguir configurando o mantener la previa en pantalla.
-6. Tras la cinemática continúa el juego. Se conserva el flujo MVP → victoria (en el último partido) → estadísticas y el control manual de las escenas.
-
-Opciones de Overlay: rotación de patrocinadores a izquierda/derecha/ambos, posición independiente de repetición y prórroga, siglas de hasta cuatro caracteres cuando el nombre no cabe, correcciones de Compacto y angular, conexión en la cabecera común y botones de vista previa naranjas. Campo incorpora la nueva presentación con relieve y entrada suave, logo opcional de torneo y escudos cuadrados encuadrados sobre el césped. Las referencias de Coches/Victoria están renovadas. Se mantienen excluidos Pausa y el editor visual de Campo.
-
 ## Abrir
 
-La actualización de esta entrega está en **portable/Piruleta Studio/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado. Las compilaciones de desarrollo con `build.ps1` se crean en `portable/Piruleta Studio/`.
+El ejecutable principal está en **portable/Piruleta Studio/Piruleta Studio.exe**. Las versiones anteriores se conservan en sus carpetas para no interrumpir trabajos en curso. Abre el ejecutable con doble clic y conserva `_internal` a su lado. No necesita Python instalado.
 
-Para ejecutar el código fuente, con Python 3.11 o posterior (incluido Tkinter), abre **Abrir Piruleta Studio.cmd**. Instala las dependencias con `python -m pip install -r requirements.txt`. También puedes ejecutar `python app.py` desde esta carpeta.
+También puedes usar **Abrir Piruleta Studio.cmd** o el acceso del escritorio: el launcher abre el ejecutable principal cuando está instalado.
 
 Puedes generar los vídeos con **Blender 4.4 o posterior**, o cargar tus propios vídeos sin instalar Blender. Para conectar OBS basta con una única URL de fuente de navegador; no necesita WebSocket ni contraseña. El control de escenas por WebSocket se conserva como opción adicional.
 
-## Preparar una serie
+### Para qué sirve la app
 
-1. Introduce nombre, abreviatura, logo PNG/JPG de hasta 4 MB, color y coche de cada equipo. Equipo A corresponde al lado azul del juego y B al naranja.
-2. Opcionalmente selecciona una calcomanía ZIP o imagen. **Solo Octane, Fennec y Dominus.** Los BodyID del paquete tienen prioridad sobre el nombre de archivo. El coche se selecciona al identificarlo; se rechazan modelos incompatibles. Una imagen sin identificación necesita confirmación manual de compatibilidad; no se puede deducir su mapa UV con certeza y no se convierte entre coches.
-3. Elige el BO y los ajustes de animaciones en **Configuración de la serie** y pulsa **Continuar al panel**. Se comparte la identidad con todos los elementos. Volver a continuar configura una nueva serie y reinicia el resultado; no modifica las tres apps de origen.
-4. En **Panel de control → Blender y animaciones**, pulsa **Preparar vídeos** para generar la apertura elegida (Campo, Coches o ambas) y las dos victorias, o carga tus MP4 manualmente. Basta una apertura y ambas victorias. Se reutilizan los clips coincidentes de la biblioteca y se lee su duración real. Puedes cancelar la preparación; los archivos de trabajo quedan en la biblioteca interna y la carpeta de entrega recibe solo MP4.
-5. Pulsa **Copiar URL para OBS**. En tu escena de OBS añade una **Fuente de navegador**, pega la dirección y establece **1920 × 1080**. Desactiva las opciones de cerrar la fuente cuando no esté visible y actualizarla al activarse para conservar la precarga de los vídeos.
-6. Coloca esa fuente **encima de la captura de Rocket League**. Puedes mantener la misma escena de OBS durante toda la serie: la URL muestra prepartido, marcador, victoria, estadísticas y cierre automáticamente. Durante el partido el marcador es transparente; las animaciones y las estadísticas ocultan el juego. No necesitas otras fuentes ni contraseña.
-7. Abre Vista del programa para revisar el resultado. Pulsa **Iniciar serie** cuando los equipos estén listos y antes del primer partido.
+Piruleta Studio es una aplicación de escritorio para Windows que reúne las animaciones, el marcador y las estadísticas de una retransmisión de Rocket League. Permite configurar los equipos y la serie, preparar o cargar vídeos y controlar lo que aparece en OBS desde un único panel.
 
-Los vídeos se precargan en la fuente de navegador. Las dos victorias ya están preparadas antes del inicio. La aparición depende de recibir `MatchEnded` y del sondeo del navegador; no hay render al terminar el partido. Todos los controles del panel siguen funcionando con esta única URL. Mantén Piruleta Studio abierto mientras la uses.
+La integración con OBS utiliza una sola fuente de navegador. Durante la serie, la app coordina la cinemática inicial, el marcador del juego, la victoria y las estadísticas; los controles de **Emisión y OBS** permiten intervenir manualmente cuando sea necesario. Puedes generar las animaciones con Blender o utilizar tus propios vídeos MP4.
 
-### Control opcional de escenas de OBS
+## Rocket League y OBS
 
-Si además quieres cambiar las escenas de OBS, habilita su servidor WebSocket 5 en Herramientas → Ajustes del servidor WebSocket. El puerto predeterminado es 4455. Introduce la contraseña en el apartado opcional del panel; se conserva solo en memoria. **Conectar y preparar escenas** crea seis escenas `Piruleta · …` y una fuente compartida `Piruleta · Programa`. Si ya existen se reutilizan. Coloca la captura del juego debajo de esa fuente en `Piruleta · Partido`. No se inicia ni se detiene la emisión o grabación. Utiliza este modo como alternativa a la fuente añadida manualmente.
+Cierra las apps independientes Overlay y Estadísticas mientras utilizas Studio. Studio utiliza una sola conexión TCP a `127.0.0.1:49123` y reconecta automáticamente. Si ya tenías activada Stats API no necesitas modificarla. Para una instalación nueva, consulta [Stats API oficial](https://www.rocketleague.com/developer/stats-api?lang=en); la configuración usada por las apps de origen es:
+
+```ini
+[TAGame.MatchStatsExporter_TA]
+PacketSendRate=10
+Port=49123
+WebPort=49124
+```
+
+Haz una copia del INI antes de editarlo con el juego cerrado. Requiere modo espectador para los datos de turbo. El reloj no avanza por su cuenta si se pierden datos.
+
+El programa local normalmente se sirve en `http://127.0.0.1:18767/program`. Si el puerto está ocupado se elige uno libre; usa la dirección indicada por la app. También hay rutas `/overlay` y `/postmatch` para comprobación. No configures varias fuentes Programa diferentes: la fuente compartida conserva la precarga de las victorias.
+
+Si utilizas el control opcional por WebSocket y se pierde la conexión, la app lo indica y reintenta conectar. Recupera la escena actual al reconectar. La fuente por URL sigue funcionando independientemente de esa conexión. Si OBS estaba cerrado durante una victoria, puedes repetirla desde el panel. Las peticiones opcionales siguen el [protocolo oficial obs-websocket 5](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md).
+
+En OBS añade una **Fuente de navegador**, pega la dirección de **Copiar URL para OBS** y establece **1920 × 1080**. Colócala encima de la captura de Rocket League. Desactiva las opciones de cerrar la fuente cuando no esté visible y actualizarla al activarse para conservar la precarga de los vídeos. Mantén Piruleta Studio abierto mientras utilices la fuente.
 
 ## Flujo automático
 
 `Configuración → preparación → iniciar serie → estadísticas de prepartido (si hay) → elegir cinemática → partido → estadísticas (10 s) → siguiente partido`
 
-Al terminar la serie: `partido → victoria completa del ganador → estadísticas (10 s) → fin de serie`.
+Después de cada partido se espera al podio/MVP y al retraso configurado antes de mostrar las estadísticas. En el último partido, el orden es: `partido → MVP → victoria completa del ganador → estadísticas → fin de serie`.
 
-Los vídeos generados con Blender duran 13 s para prepartido y 4 s para cada victoria. El prepartido incorpora los nuevos acercamientos a ambos coches, el giro rápido y el regreso al plano inicial; la victoria utiliza el nuevo barrido lateral. El identificador interno de la escena sigue siendo `02_VICTORIA_2s` por compatibilidad, aunque ahora dura 4 segundos. Los vídeos propios respetan su duración real. La duración predeterminada de estadísticas sigue siendo 10 s en ambos casos.
+Campo dura 15 s; los vídeos generados con Blender duran 13 s para Coches y 4 s para cada victoria. El prepartido incorpora los nuevos acercamientos a ambos coches, el giro rápido y el regreso al plano inicial; la victoria utiliza el nuevo barrido lateral. El identificador interno de la escena sigue siendo `02_VICTORIA_2s` por compatibilidad, aunque ahora dura 4 segundos. Los vídeos propios respetan su duración real. La duración predeterminada de estadísticas sigue siendo 10 s en ambos casos.
 
 Se admiten BO1, BO2, BO3, BO4, BO5 y BO7. Los formatos pares pueden acabar empatados; un empate muestra estadísticas y cierre, sin atribuir una victoria de serie a ningún equipo. La serie termina al alcanzar la mayoría de victorias o consumir el BO. No se contabilizan finales recibidos antes de Iniciar serie ni finales repetidos. Sin MatchGuid se usa el ciclo de inicio/final del partido como respaldo.
 
-Las estadísticas se congelan al finalizar el partido; salir al menú o comenzar el siguiente no borra esa captura. Un inicio temprano no interrumpe las escenas en curso. Tras una serie finalizada, configura una nueva desde Datos.
+Las estadísticas se congelan al finalizar el partido; salir al menú o comenzar el siguiente no borra esa captura. Un inicio temprano no interrumpe las escenas en curso. Tras una serie finalizada, la app vuelve a **Configuración de la serie** para introducir los siguientes equipos.
+
+Al pulsar **Iniciar serie**, si hay datos válidos se muestra la previa de estadísticas sin límite de tiempo. Pulsa **Elegir cinemática e iniciar** para escoger una apertura disponible. Si no hay datos de previa, aparece un aviso y se abre directamente la elección de cinemática. Cancelar permite seguir configurando o mantener la previa en pantalla.
+
+### Control opcional de escenas de OBS
+
+Si además quieres cambiar las escenas de OBS, habilita su servidor WebSocket 5 en Herramientas → Ajustes del servidor WebSocket. El puerto predeterminado es 4455. Introduce la contraseña en el apartado opcional del panel; se conserva solo en memoria. **Conectar y preparar escenas** crea seis escenas `Piruleta · …` y una fuente compartida `Piruleta · Programa`. Si ya existen se reutilizan. Coloca la captura del juego debajo de esa fuente en `Piruleta · Partido`. No se inicia ni se detiene la emisión o grabación. Utiliza este modo como alternativa a la fuente añadida manualmente.
+
+## Configurar la serie
+
+Sigue estos pasos para dejar la aplicación lista antes de pulsar **Iniciar serie**.
+
+1. **Introduce los equipos.** En la primera pestaña, **Configuración de la serie**, rellena el nombre, la abreviatura, el logo PNG/JPG de hasta 4 MB, el color y el coche de cada equipo. Equipo A corresponde al lado azul del juego y B al naranja.
+2. **Añade las calcomanías, si las vas a usar.** Se admiten paquetes ZIP o imágenes compatibles únicamente con **Octane, Fennec y Dominus**. La app identifica el coche por los datos del paquete; una imagen sin identificación requiere confirmar manualmente su compatibilidad. No se convierten calcomanías entre coches.
+3. **Elige el formato y las animaciones.** Selecciona el BO y la apertura que quieres preparar: **Campo**, **Coches** o **Ambos**. Siempre se necesitan las dos victorias, pero basta una apertura. Para generar vídeos, indica la ruta de Blender, la carpeta de entrega, EEVEE/Cycles y el acabado de los coches. En Campo puedes elegir estadio, ambos textos, su tamaño, alineación, estilo y color, relieve, entrada suave y un logo opcional de torneo. Configura también el texto de las victorias. Si vas a utilizar vídeos propios, puedes cargarlos después sin instalar Blender.
+4. **Aplica la configuración.** Pulsa **Continuar al panel** para validar y compartir los datos de los equipos. Volver a pulsarlo para una nueva configuración reinicia el resultado de la serie. Puedes guardar o cargar la configuración desde la primera pestaña.
+5. **Prepara o carga los vídeos.** En **Blender y animaciones**, pulsa **Preparar vídeos** para generar o recuperar de la biblioteca los clips elegidos. Campo o Coches producen tres MP4 —una apertura y dos victorias—; Ambos produce cuatro. La entrega contiene solo MP4. Para usar tus vídeos, selecciona las rutas de al menos una apertura y ambas victorias y pulsa **Usar estos vídeos**. Espera a que la app indique que están listos; sus duraciones se detectan automáticamente.
+6. **Ajusta el marcador y las estadísticas.** En **Marcador**, revisa textos, diseño, colores, elementos, cámaras y publicidad, y pulsa **Aplicar cambios** donde corresponda. En **Estadísticas → Prepartido**, conecta la fuente si quieres mostrar una previa, asigna las columnas, selecciona los equipos y elige hasta seis datos. En **Postpartido**, elige hasta seis estadísticas, su orden, la comparativa central y la duración predeterminada (10 s). El prepartido es opcional: sin datos válidos podrás continuar tras el aviso.
+7. **Comprueba la conexión y OBS.** Abre Rocket League con Stats API activada y verifica el estado de conexión de Studio. Si necesitas configurarla, utiliza **Conectar al juego** en la cabecera. Copia la URL del programa y prepara la fuente de navegador como se explica en [Rocket League y OBS](#rocket-league-y-obs).
+8. **Revisa la salida.** Abre **Vista del programa** y comprueba equipos, colores y vídeos. Los botones de **Emisión y OBS** permiten probar las animaciones y mostrar u ocultar estadísticas. Deja los dos equipos, el BO, al menos una apertura y ambas victorias preparados. Con todo listo, ya puedes pulsar **Iniciar serie** antes del primer partido.
 
 ## Categorías del panel de control
 
@@ -89,7 +99,7 @@ Las casillas se aplican al instante; usa **Aplicar cambios** para textos, colore
 
 **Cambiar equipos de lado** intercambia identidades, colores y victorias; mantiene asociados los vídeos de victoria a su equipo original. La telemetría sigue correspondiendo a los lados azul/naranja del juego.
 
-El diseño del marcador no vuelve a generar las animaciones. Los cambios de nombre/escudo del marcador son independientes de los textos y recursos de los vídeos ya preparados; para cambiar estos últimos, configura la identidad en Datos y genera o carga los nuevos vídeos.
+El diseño del marcador no vuelve a generar las animaciones. Los cambios de nombre/escudo del marcador son independientes de los textos y recursos de los vídeos ya preparados; para cambiar estos últimos, configura la identidad en la primera pestaña y genera o carga los nuevos vídeos.
 
 **Reiniciar serie** borra el resultado anterior y mantiene el diseño y los vídeos. Se ha retirado el apartado Control manual de emergencia del marcador, incluidos los botones de final y siguiente partido manual.
 
@@ -119,53 +129,15 @@ Puedes mostrar Campo, Coches o cualquiera de las victorias manualmente y cortar 
 
 ### Estadísticas
 
-Este apartado solo controla su aparición; no hay editor de jugadores ni de valores estadísticos.
+Se divide en **Prepartido** y **Postpartido**. En Prepartido se configura la fuente de datos, la correspondencia de columnas, los equipos y las métricas de la previa. En Postpartido se eligen la duración predeterminada, la comparativa central y hasta seis métricas ordenadas. No hay un editor manual de los valores del partido.
 
-- La aparición automática está activada por defecto y dura **10 segundos** después de cada partido.
-- En el partido que decide la serie, se reproduce primero la victoria completa y después las estadísticas.
-- **Mostrar hasta que las quite** permite mantenerlas sin límite; **Mostrar con temporizador** respeta la duración elegida y **Ocultar estadísticas** las retira al instante.
-- Puedes añadir 10 segundos, pausar/reanudar el temporizador o desactivar la aparición automática. Ocultar estadísticas no corta una victoria que todavía se está reproduciendo.
+Las estadísticas automáticas duran **10 segundos** por defecto. En el partido que decide la serie aparecen después del MVP y de la victoria completa. Los botones para mostrar y ocultar ambas pantallas están en **Emisión y OBS**; ocultar estadísticas no corta una victoria que todavía se esté reproduciendo.
 
 ### Emisión y OBS
 
 Reúne los botones para mostrar/cortar animaciones y mostrar/ocultar estadísticas de prepartido y postpartido. También permite volver al partido, mostrar el cierre, cortar/alargar/pausar la escena actual y utilizar el control opcional de escenas de OBS por WebSocket. La URL única permanece visible en la parte superior de todas las categorías.
 
 **Guardar configuración / Cargar configuración**, en la primera pestaña, conserva los equipos, los ajustes de animaciones y las opciones del marcador y los patrocinadores. No se guardan contraseñas ni se continúa automáticamente una emisión interrumpida.
-
-## Rocket League y OBS
-
-Cierra las apps independientes Overlay y Estadísticas mientras utilizas Studio. Studio utiliza una sola conexión TCP a `127.0.0.1:49123` y reconecta automáticamente. Si ya tenías activada Stats API no necesitas modificarla. Para una instalación nueva, consulta [Stats API oficial](https://www.rocketleague.com/developer/stats-api?lang=en); la configuración usada por las apps de origen es:
-
-```ini
-[TAGame.MatchStatsExporter_TA]
-PacketSendRate=10
-Port=49123
-WebPort=49124
-```
-
-Haz una copia del INI antes de editarlo con el juego cerrado. Requiere modo espectador para los datos de turbo. El reloj no avanza por su cuenta si se pierden datos.
-
-El programa local normalmente se sirve en `http://127.0.0.1:18767/program`. Si el puerto está ocupado se elige uno libre; usa la dirección indicada por la app. También hay rutas `/overlay` y `/postmatch` para comprobación. No configures varias fuentes Programa diferentes: la fuente compartida conserva la precarga de las victorias.
-
-Si utilizas el control opcional por WebSocket y se pierde la conexión, la app lo indica y reintenta conectar. Recupera la escena actual al reconectar. La fuente por URL sigue funcionando independientemente de esa conexión. Si OBS estaba cerrado durante una victoria de dos segundos, puedes repetirla desde el panel. Las peticiones opcionales siguen el [protocolo oficial obs-websocket 5](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md).
-
-## Desarrollo y validación
-
-```powershell
-python -B -m unittest discover -s tests -v
-```
-
-Las 110 pruebas verifican el ciclo de serie, estadísticas y su visibilidad, temporizadores, controles del marcador, importación MP4, biblioteca de recursos por contenido, supervivencia de las copias al borrar los originales, reutilización total y parcial de vídeos, recuperación automática al configurar la misma serie, separación de motores, invalidación por cambios de plantilla y regeneración de clips dañados, además de conexión TCP/HTTP/WebSocket simulada. Las pruebas no sustituyen una emisión con Rocket League y OBS reales.
-
-`vendor/` contiene una copia local del código y los recursos de IntroRocketLeague, OverlayRocketLeague y PostMatchRocketLeague. Studio reutiliza el receptor TCP y la representación de datos de Estadísticas y los diseños HTML originales. El trabajador Blender se adapta para no renderizar dos veces el prepartido. Los modelos y sus atribuciones se conservan en [CREDITOS](vendor/animations/CREDITOS.txt); se incluyen las licencias de los recursos de las apps de origen.
-
-`data/` contiene renders y registros locales y no se incluye en Git. El código no modifica los repositorios de origen. No incluye instalador; la distribución es portable. Para compilar, instala PyInstaller en tu entorno de desarrollo y ejecuta `./build.ps1 -Python RUTA_A_PYTHON`. La versión portable conserva sus datos junto al ejecutable. El lanzador registra errores de inicio en `inicio.log`.
-
-La prueba opcional `python -B tests/smoke_blender.py` comprueba con Blender real la carga de coches y plantilla y exporta dos fotogramas de prepartido y ambas victorias con EEVEE a 1080p, más imágenes de comprobación a 960 × 540. `--cycles` permite comprobar Cycles con vídeos de baja resolución. Estas secuencias breves se guardan en data/smoke_EEVEE o data/smoke_CYCLES y no son preparaciones para emitir ni se incorporan a la biblioteca de producción.
-
-`python -B tests/smoke_library.py` comprueba el flujo completo con Blender real: genera tres clips EEVEE de dos fotogramas a 1080p y repite la preparación verificando que no se ejecuta Blender de nuevo. Utiliza una biblioteca de prueba aislada dentro de data/smoke_library.
-
-Cámaras actualizadas: prepartido de 13 segundos (plano abierto → coche A → giro rápido al coche B → centro → plano inicial); victoria de 4 segundos con giro lateral más amplio. Para ver el nuevo recorrido, genera de nuevo los vídeos. Los MP4 ya exportados conservan su animación. El identificador interno 02_VICTORIA_2s se mantiene por compatibilidad; su duración real es de 4 segundos.
 
 ## Historial
 
