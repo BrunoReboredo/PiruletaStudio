@@ -8,7 +8,9 @@ Piruleta Studio es una aplicación de escritorio para Windows que reúne las ani
 
 - [Abrir](#abrir)
   - [Para qué sirve la app](#para-qué-sirve-la-app)
-- [Rocket League y OBS](#rocket-league-y-obs)
+- [Conectar con Rocket League y OBS](#conectar-con-rocket-league-y-obs)
+  - [Conectar Piruleta Studio a Rocket League](#conectar-piruleta-studio-a-rocket-league)
+  - [Conectar Piruleta Studio a OBS](#conectar-piruleta-studio-a-obs)
 - [Flujo automático](#flujo-automático)
   - [Control opcional de escenas de OBS](#control-opcional-de-escenas-de-obs)
 - [Configurar la serie](#configurar-la-serie)
@@ -34,24 +36,31 @@ Piruleta Studio es una aplicación de escritorio para Windows que reúne las ani
 
 La integración con OBS utiliza una sola fuente de navegador. Durante la serie, la app coordina la cinemática inicial, el marcador del juego, la victoria y las estadísticas; los controles de **Emisión y OBS** permiten intervenir manualmente cuando sea necesario. Puedes generar las animaciones con Blender o utilizar tus propios vídeos MP4.
 
-## Rocket League y OBS
+## Conectar con Rocket League y OBS
 
-Cierra las apps independientes Overlay y Estadísticas mientras utilizas Studio. Studio utiliza una sola conexión TCP a `127.0.0.1:49123` y reconecta automáticamente. Si ya tenías activada Stats API no necesitas modificarla. Para una instalación nueva, consulta [Stats API oficial](https://www.rocketleague.com/developer/stats-api?lang=en); la configuración usada por las apps de origen es:
+### Conectar Piruleta Studio a Rocket League
+Studio recibe el marcador y las estadísticas mediante la Stats API de Rocket League. Para activarla:
+1. Cierra Rocket League y las aplicaciones independientes de Overlay y Estadísticas.
+2. En Studio, completa Configuración de la serie y pulsa Continuar al panel.
+3. Pulsa Conectar al juego, en la cabecera del panel.
+4. Selecciona la carpeta donde está instalado Rocket League. Debe contener TAGame/Config, donde la app busca TAStatsAPI.ini o DefaultStatsAPI.ini.
+5. Studio configura la API y guarda una copia de seguridad si modifica el archivo.
+6. Abre de nuevo Rocket League y entra como espectador en un partido. Studio se conecta automáticamente y comienza a recibir los datos.
+El puerto predeterminado es 49123. Si tu instalación utiliza otro, Studio conserva el puerto del archivo al configurar la conexión. Puedes revisarlo en Marcador → Ajustes → Puerto de la Stats API.
 
-```ini
-[TAGame.MatchStatsExporter_TA]
-PacketSendRate=10
-Port=49123
-WebPort=49124
-```
+Si aparece «Esperando Rocket League», comprueba que has reiniciado el juego, que has seleccionado su carpeta de instalación correcta y que el puerto coincide. Studio reintenta conectarse automáticamente. Para recibir los datos de turbo debes estar en modo espectador.
 
-Haz una copia del INI antes de editarlo con el juego cerrado. Requiere modo espectador para los datos de turbo. El reloj no avanza por su cuenta si se pierden datos.
+### Conectar Piruleta Studio a OBS
+La opción habitual utiliza una única fuente de navegador, que muestra las animaciones, el marcador y las estadísticas:
+1. Mantén Piruleta Studio abierto y pulsa Copiar URL para OBS.
+2. En OBS, abre la escena que utilizarás para emitir y añade una Fuente de navegador.
+3. Pega la dirección copiada y establece 1920 de ancho y 1080 de alto.
+4. Desactiva las opciones de cerrar la fuente cuando no esté visible y de actualizarla al activar la escena. Así se conservan los vídeos precargados.
+5. Coloca la fuente encima de la captura de Rocket League.
+6. Comprueba el resultado con los botones de Emisión y OBS.
+Utiliza siempre la URL que muestra Studio: el puerto puede cambiar si está ocupado. La fuente funciona mientras la aplicación permanece abierta.
 
-El programa local normalmente se sirve en `http://127.0.0.1:18767/program`. Si el puerto está ocupado se elige uno libre; usa la dirección indicada por la app. También hay rutas `/overlay` y `/postmatch` para comprobación. No configures varias fuentes Programa diferentes: la fuente compartida conserva la precarga de las victorias.
-
-Si utilizas el control opcional por WebSocket y se pierde la conexión, la app lo indica y reintenta conectar. Recupera la escena actual al reconectar. La fuente por URL sigue funcionando independientemente de esa conexión. Si OBS estaba cerrado durante una victoria, puedes repetirla desde el panel. Las peticiones opcionales siguen el [protocolo oficial obs-websocket 5](https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md).
-
-En OBS añade una **Fuente de navegador**, pega la dirección de **Copiar URL para OBS** y establece **1920 × 1080**. Colócala encima de la captura de Rocket League. Desactiva las opciones de cerrar la fuente cuando no esté visible y actualizarla al activarse para conservar la precarga de los vídeos. Mantén Piruleta Studio abierto mientras utilices la fuente.
+Con este método puedes mantener una sola escena de OBS durante toda la serie. No necesitas WebSocket ni contraseña. Si también quieres que Studio cambie las escenas de OBS, consulta Control opcional de escenas de OBS.
 
 ## Flujo automático
 
