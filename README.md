@@ -348,3 +348,10 @@ Mostrar animaciones en la emisión está al principio de Blender y animaciones. 
 
 
 La comparativa central permite elegir **No mostrar**: oculta la barra y los totales centrales y centra el nombre de cada estadística. Se puede configurar por separado en Prepartido y Postpartido. Se ha retirado de Postpartido la fila de totales de tiros, salvadas y asistencias situada debajo de los nombres de los equipos.
+
+## Historial
+hacer
+
+## Contribuidores
+
+[<img src="https://avatars.githubusercontent.com/u/113421203?v=4" width=115><br><sub>Bruno Reboredo Álvarez</sub>](https://github.com/Brunoo652) 
